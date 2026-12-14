@@ -1922,7 +1922,7 @@ function addPiece(g,geo,xf,hl,pi){
       const c=s.b.reduce((a,v)=>vadd(a,vmul(v,1/n)),[0,0,0]);let nv=vnorm(s.t.reduce((a,v,i)=>vadd(a,vsub(v,s.b[i])),[0,0,0]));
       if(!isFinite(nv[0]))nv=[0,0,1];const sag=Math.max(0,...s.b.map(v=>vdot(vsub(v,c),nv))),cc=vadd(c,vmul(nv,sag+0.02)),hp=[];
       for(let i=0;i<n;i++){const j=(i+1)%n;hp.push(P(cc),P(vadd(s.b[i],vmul(nv,.02))),P(vadd(s.b[j],vmul(nv,.02))))}
-      const hg=new THREE.BufferGeometry().setFromPoints(hp);hg.computeVertexNormals();const hm=new THREE.Mesh(hg,M.hole);hm.userData={pi,tap:s.tap};g.add(hm)}
+      const hg=new THREE.BufferGeometry().setFromPoints(hp);hg.computeVertexNormals();const hm=new THREE.Mesh(hg,M.hole);hm.userData={pi,tap:s.tap,hole:1};g.add(hm)}
     if(soft.length)g.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(soft),M.soft));
   }
   for(const pl of geo.plates){
