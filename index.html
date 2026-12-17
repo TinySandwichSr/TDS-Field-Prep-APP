@@ -263,6 +263,10 @@ fieldset.tap button{margin-top:8px}
 .phprint{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px;padding:12px}
 .phprint figure{margin:0;break-inside:avoid}.phprint img{width:100%;border:1px solid #ccc}.phprint figcaption{font-size:13px;margin-top:4px}
 
+
+.favc{position:relative;display:flex}.favc>button:first-child{flex:1}.favx{position:absolute;top:4px;right:4px;width:30px;height:30px;padding:0;border-radius:50%}
+
+
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
@@ -301,6 +305,7 @@ fieldset.tap button{margin-top:8px}
     <div><label for="pQty">Qty</label><input id="pQty" inputmode="numeric"></div></div>
     <div id="fields"></div>
     <div id="turnBox"><label for="pTurn">Turns</label><select id="pTurn"></select></div>
+    <div id="insBox"><label for="pIns">Insulation</label><select id="pIns"></select></div>
     <div id="profEd" hidden></div>
     <div id="cutBox" hidden><div id="cutList"></div><button id="cutAdd" class="pri" style="margin-top:8px">Add cutout</button></div>
     <div id="tapBox" hidden><label>Taps and holes</label><div id="tapList"></div><button id="tapAdd" style="margin-top:4px">Add tap</button></div>
@@ -422,6 +427,7 @@ fieldset.tap button{margin-top:8px}
 
 
 <dialog id="phDlg" class="phdlg"><img id="phBig" alt="Site photo"><p id="phCap" class="hint"></p><div class="btns"><button id="phDlgClose">Close</button></div></dialog>
+
 <dialog id="airDlg" class="airdlg"><h2 style="margin-top:4px">Airflow</h2>
 <p class="hint">Enter what is on the unit's nameplate or spec sheet. The app sends that air down the run, splits it at every open end and tap by size, and checks each duct's speed.</p>
 <div id="airForm"></div>
@@ -1487,6 +1493,7 @@ fieldset.tap button{margin-top:8px}
 
 } )();
 </script>
+
 <script>
 // © 2026 TDS Fabrication LLC. All rights reserved.
 // TDS Field Prep: one source for the SHOP and APP editions. build.py strips the
@@ -1880,6 +1887,45 @@ T.damper={name:'Volume damper',grp:'Fittings and unions',
   dims:p=>[['Fits',p.shape==='round'?fr(p.D)+' dia pipe':`${fr(p.W)} × ${fr(p.H)} duct`],['Length',fr(p.L)],['Blade','Single blade on a 3/8 shaft, locking quadrant']],
   inherit:(p,s)=>{if(s.d){p.shape='round';p.D=s.d}else if(s.w){p.shape='rect';p.W=s.w;p.H=s.h}}};
 // access door: a door panel and a frame. Cut the opening in the duct with Add hole (collar 0).
+// ---------- return side ----------
+const FILT=[['1','1 in filter'],['2','2 in filter'],['4','4 in filter (media)']];
+const slotTap=(face,F,across,at)=>({face,shape:'rect',d:6,w:+F+0.125,h:Math.max(1,across-1),at,off:0,col:0,thru:0,slot:1});
+// filter rack: a short duct section with a slot cut across one side for the filter, a slide-in channel and a slot cover
+T.frack={name:'Filter rack',grp:'Fittings and unions',ends:'rect',split:T.rect.split,dsplit:2,
+  fields:[['W','Width (filter size)',20],['H','Height (filter size)',25],['F','Filter','1',{sel:FILT}],['side','Filter slides in from','left',{sel:[['left','Left side'],['right','Right side'],['top','Top'],['bottom','Bottom']]}],
+    ['L','Length',null,{auto:p=>Math.max(8,+p.F+6),hint:'Blank = filter thickness + 6 in.'}]],
+  geom(p){const across=p.side==='left'||p.side==='right'?p.H:p.W,q=Object.assign({},p,{taps:[slotTap(p.side,p.F,across,p.L/2)]}),o=T.rect.geom(q);
+    o.tags=[[`Filter rack ${fr(p.W)} × ${fr(p.H)} × ${p.F}`,[0,0,p.H/2+2]],[`${fr(p.L)} long`,[p.L/2,-p.W/2-3,-p.H/2]]];
+    const cw=+p.F+1.5,ch=across+1;o.flatPlates=[{name:'slot cover',qty:1,outline:[[0,0],[cw,0],[cw,ch],[0,ch]],circles:[[cw/2,0.5,0.0938],[cw/2,ch-0.5,0.0938]],bends:[],btxt:'Flat. Two #8 screw holes; add a pull tab if you like'},
+      {name:'filter channel',qty:2,outline:[[0,0],[across-1,0],[across-1,+p.F+1.25],[0,+p.F+1.25]],circles:[],bends:[[[0,0.5],[across-1,0.5]],[[0,+p.F+0.75],[across-1,+p.F+0.75]]],btxt:'Two 90° bends 1/2 in from each edge (U channel)'}];
+    if(p.L<+p.F+4)o.warn.push('Make it at least filter thickness + 4 in long so the channels fit.');return o},
+  gauge:p=>rectGauge(Math.max(p.W,p.H)),
+  dims:p=>[['Size',`${fr(p.W)} × ${fr(p.H)}, for a ${fr(p.W)} × ${fr(p.H)} × ${p.F} filter`],['Length',fr(p.L)],['Filter slot',(T.frack.fields[3][3].sel.find(x=>x[0]===p.side)||[,''])[1]]],
+  inherit:(p,s)=>{if(s.w){p.W=s.w;p.H=s.h}}};
+// return air box: a box behind a return grille, grille face open, back closed, collar to the return duct
+T.rabox=Object.assign({},T.plenum,{name:'Return air box',grp:'Fittings and unions',upright:0,
+  fields:[['W','Grille width',20],['H','Grille height',20],['L','Box depth',null,{auto:()=>16,hint:'Blank = 16 in. Deep enough for the collar.'}]],
+  init(p){p.taps=[{face:'top',shape:'round',d:12,w:14,h:8,at:7.5,off:0,col:2,thru:0}]},
+  noOut:()=>true,
+  geom(p){const o=T.plenum.geom(Object.assign({},p,{kind:'return',top:'closed'}));
+    o.tags=[[`Return box for ${fr(p.W)} × ${fr(p.H)} grille`,[0,0,p.H/2+2]],[`${fr(p.L)} deep`,[p.L/2,-p.W/2-3,-p.H/2]]];
+    o.warn=o.warn.filter(w=>!/flange|takeoff/.test(w));if(!(p.taps||[]).length)o.warn.push('No collar yet. Add a hole for the return duct.');return o},
+  dims:p=>[['Grille',`${fr(p.W)} × ${fr(p.H)} (box inside size)`],['Depth',fr(p.L)],['Back','Closed, 1 in. flange cap']]});
+// filter base: the box the furnace sits on, return comes in a side, filter slides in the other side
+T.fbase=Object.assign({},T.plenum,{name:'Filter base (under furnace)',grp:'Fittings and unions',
+  fields:[['W','Furnace width',17.5],['H','Furnace depth',28],['L','Base height',null,{auto:()=>14,hint:'Blank = 14 in.'}],['F','Filter','1',{sel:FILT}],['side','Filter slides in from','right',{sel:[['right','Right side'],['left','Left side'],['top','Front']]}]],
+  init(p){p.taps=[{face:'left',shape:'rect',d:6,w:10,h:22,at:7,off:0,col:2,thru:0}]},
+  noOut:()=>true,
+  geom(p){const across=p.side==='top'?p.W:p.H,taps=(p.taps||[]).concat([slotTap(p.side,p.F,across,Math.min(p.L-2,p.L/2+3))]);
+    const o=T.plenum.geom(Object.assign({},p,{kind:'return',top:'closed',taps}));
+    // flip end for end: the closed pan is the floor, the open end is up under the furnace
+    const L=p.L,m=v=>[L-v[0],v[1],v[2]];o.parts.forEach(pt=>{pt.b=pt.b.map(m);pt.t=pt.t.map(m)});
+    o.ports={in:port([L,0,0],[1,0,0],{w:p.W,h:p.H}),out:port([0,0,0],[1,0,0],{w:p.W,h:p.H})};
+    o.tags=[[`Filter base ${fr(p.W)} × ${fr(p.H)}, ${p.F} in filter`,[0,0,p.H/2+2]],[`${fr(p.L)} tall`,[p.L/2,-p.W/2-3,-p.H/2]]];
+    o.warn=o.warn.filter(w=>!/takeoff/.test(w));const cw=+p.F+1.5,ch=across+1;
+    o.flatPlates=(o.flatPlates||[]).concat([{name:'filter slot cover',qty:1,outline:[[0,0],[cw,0],[cw,ch],[0,ch]],circles:[[cw/2,0.5,0.0938],[cw/2,ch-0.5,0.0938]],bends:[],btxt:'Flat. Two #8 screw holes'}]);
+    return o},
+  dims:p=>[['Size',`${fr(p.W)} × ${fr(p.H)} furnace footprint`],['Height',fr(p.L)],['Filter',`${p.F} in, slides in from the ${p.side==='top'?'front':p.side}`],['Top','Closed, furnace sits on it; cut the furnace return opening on site or add a hole']]});
 T.door={name:'Access door',grp:'Flat and bent',
   fields:[['W','Opening width',12],['H','Opening height',12],['lap','Lap past the opening',1,{adv:1,hint:'How far the door and frame cover past the cut opening on each side'}]],
   geom(p){const o=G({}),L=p.lap,fw=p.W+2*L,fh=p.H+2*L,hr=3/32,ins=L/2;
@@ -2019,6 +2065,12 @@ function cleanAir(a){const o=newAir();if(!a||typeof a!=='object')return o;
   return o}
 const airOn=()=>!!(job.air&&job.air.cfm>0);
 const AIR_RHO=0.075,AIR_EPS=0.0003; // standard air lb/cu ft; galvanized duct roughness, ft
+// insulation: wrap goes outside (no size change), liner goes inside and shrinks the clear airway by 2 × thickness
+const INS=[['','None'],['wrap6','Wrap R-6, 1 1/2 in, outside'],['wrap8','Wrap R-8, 2 in, outside'],['liner05','Liner 1/2 in, inside'],['liner1','Liner 1 in, inside']],INS_T={liner05:0.5,liner1:1};
+const insOk=p=>RUN_TYPES.includes(p.type)&&p.type!=='union'&&p.type!=='cap';
+const insOf=p=>p.ins&&insOk(p)&&INS.some(x=>x[0]===p.ins)?{k:p.ins,n:INS.find(x=>x[0]===p.ins)[1],t:INS_T[p.ins]||0}:null;
+const clearS=(s,p)=>{const I=p&&insOf(p);if(!I||!I.t)return s;return s.d?{d:Math.max(1,s.d-2*I.t)}:{w:Math.max(1,s.w-2*I.t),h:Math.max(1,s.h-2*I.t)}};
+function insArea(p,i){return flatsNow.filter(f=>f.pi===i).reduce((s,f)=>s+f.w*f.h*f.qty,0)/144/Math.max(1,p.qty)}
 const areaOf=s=>s.d?Math.PI*s.d*s.d/4/144:s.w*s.h/144; // sq ft
 const eqDia=s=>s.d||1.30*Math.pow(s.w*s.h,0.625)/Math.pow(s.w+s.h,0.25); // ASHRAE equivalent round for friction, in
 // friction loss, in. w.c. per 100 ft: Darcy-Weisbach with the Altshul-Tsal friction factor (ASHRAE Fundamentals)
@@ -2087,7 +2139,7 @@ function airCalc(){
   if(A.ca&&tons>0&&kind==='supply'&&A.cfm/tons<350)R.msgs.push(`California Title 24 (150.0(m)13) needs at least 350 CFM per ton on ducted cooling. ${Math.round(A.cfm)} CFM on ${A.tons} ton is ${Math.round(A.cfm/tons)} per ton.`);
   if(A.ca&&kind==='return'&&T24_RET[A.tons]){const [one,two,gr]=T24_RET[A.tons];R.msgs.push(`California Title 24 return sizing for ${A.tons} ton (Table 150.0-${one?'B or ':''}C): ${one?`one ${one} in return, or `:''}two returns ${two[0]} in and ${two[1]} in, with ${gr} sq in of filter grille. Use this if the system's airflow and fan watts are not tested.`)}
   R.terms.forEach(t=>{t.v=t.cfm>0?fpm(t.cfm,t.s):0;const lm=LIM[kind+'B'];t.lvl=t.v>lm.m?'bad':t.v>lm.t?'warn':'ok'});
-  order.forEach(n=>{if(n.p.type==='cap')return;const sh=[n.g.ports.in.shape,n.g.ports.out.shape],s=sh.reduce((a,b)=>areaOf(b)<areaOf(a)?b:a),cfm=n.cfm,lim=LIM[kind+(n.branch?'B':'T')];
+  order.forEach(n=>{if(n.p.type==='cap')return;const sh=[clearS(n.g.ports.in.shape,n.p),clearS(n.g.ports.out.shape,n.p)],s=sh.reduce((a,b)=>areaOf(b)<areaOf(a)?b:a),cfm=n.cfm,lim=LIM[kind+(n.branch?'B':'T')];
     const o={cfm,s,v:cfm>0?fpm(cfm,s):0,f:cfm>0?fric(cfm,s):0,loss:n.loss||0,branch:n.branch,lim,lvl:'ok',why:'',fix:null};
     const role=`${A.sys==='res'?'residential':'commercial'} ${kind} ${n.branch?'branch':'trunk'}`;
     if(cfm<=0){o.lvl='none';o.why='No air: every opening past here is closed off.'}
@@ -2116,7 +2168,7 @@ const C_BR=vr=>lin([0,.2,.4,.6,.8,1,1.2,1.4,1.6,1.8,2],[1,1.03,1.08,1.18,1.33,1.
 const C_MAIN=vr=>lin([0,.1,.2,.3,.4,.5,.6,.8,1],[.4,.32,.26,.2,.14,.1,.06,.02,0],vr);
 const pv=v=>Math.pow(v/4005,2);
 function pieceLoss(n,cfm){const p=n.p,q=n.q,o={f:0,c:0,len:0,what:''};if(cfm<=0)return o;
-  const si=n.g.ports.in.shape,so=n.g.ports.out.shape,small=areaOf(so)<areaOf(si)?so:si,big=small===so?si:so,v=fpm(cfm,small),re=8.56*eqDia(small)*v;
+  const si=clearS(n.g.ports.in.shape,n.p),so=clearS(n.g.ports.out.shape,n.p),small=areaOf(so)<areaOf(si)?so:si,big=small===so?si:so,v=fpm(cfm,small),re=8.56*eqDia(small)*v;
   const len=p.type==='elbow'?(q.R+q.W/2)*q.A*D2R:p.type==='relbow'?q.Rc*q.A*D2R:(q.L||0);
   o.len=len;o.f=fric(cfm,small)*len/12/100;
   if(p.type==='relbow'){const g=Math.max(3,Math.min(5,Math.round(q.n)));o.c=lin([.75,1,1.5,2],C_GORE[g],q.Rc/q.D)*K_TH(q.A)*K_RE(re)*pv(v);o.what=`${Math.round(q.n)}-gore elbow`}
@@ -2211,6 +2263,7 @@ function cleanPiece(x){
   if(d.ends&&ENDS[d.ends].some(e=>e[0]===x.ends))p.ends=x.ends;
   if(d.split&&d.split.some(s=>s[0]===+x.split))p.split=+x.split;
   if(d.turn&&TURNS.some(t=>t[0]===x.turn))p.turn=x.turn;
+  if(typeof x.ins==='string'&&INS.some(i=>i[0]===x.ins&&i[0]))p.ins=x.ins;
   if(d.taps&&Array.isArray(x.taps))p.taps=x.taps.slice(0,20).map(t=>{const n=newTap();for(const k of ['d','w','h','at','off','col'])if(t&&isFinite(+t[k]))n[k]=+t[k];
     if(t&&FACES_R.some(f=>f[0]===t.face))n.face=t.face;if(t&&+t.ang>=30&&+t.ang<90)n.ang=+t.ang;n.thru=t&&+t.thru?1:0;if(t&&['round','rect'].includes(t.shape))n.shape=t.shape;return n});
   if(d.cuts&&Array.isArray(x.cuts))p.cuts=x.cuts.slice(0,60).map(c=>{const n=newCut();for(const k of ['d','w','h','x','y'])if(c&&isFinite(+c[k]))n[k]=+c[k];
@@ -2225,7 +2278,7 @@ function cleanJob(x){
   const j=x&&(x.job||x);if(!j||!Array.isArray(j.pieces))throw 0;
   const o=newJob();for(const k of ['name','cust','site','tech','phone','need','notes'])o[k]=String(j[k]||'').slice(0,2000);
   o.gauge=GAUGES.includes(j.gauge)?j.gauge:'auto';
-  o.pieces=j.pieces.map(cleanPiece).filter(Boolean);if(!o.pieces.length)throw 0;o.air=cleanAir(j.air);o.sel=0;o.status=STATUS_K.includes(j.status)?j.status:'new';if(j.statusT)o.statusT=+j.statusT||0;o.photos=cleanPhotos(j.photos);if(typeof j.example==='string'&&/^\w{1,20}$/.test(j.example))o.example=j.example;return o;
+  o.pieces=j.pieces.map(cleanPiece).filter(Boolean);if(!o.pieces.length)throw 0;o.air=cleanAir(j.air);o.sel=0;o.status=STATUS_K.includes(j.status)?j.status:'new';if(j.statusT)o.statusT=+j.statusT||0;o.photos=cleanPhotos(j.photos);if(Array.isArray(j.buy))o.buy=j.buy.slice(0,100).map(b=>({k:String(b.k||'').slice(0,20),n:String(b.n||'').slice(0,120),q:Math.max(0,+b.q||0),c:Math.max(0,+b.c||0)}));if(j.fab&&typeof j.fab==='object'){o.fab={};const ids=new Set(o.pieces.map(p=>p.id));for(const [k,v] of Object.entries(j.fab))if(ids.has(k)&&v>=0&&v<=4)o.fab[k]=v|0}if(typeof j.example==='string'&&/^\w{1,20}$/.test(j.example))o.example=j.example;return o;
 }
 
 // ---------- geometry for a piece ----------
@@ -2484,7 +2537,7 @@ function selectKeep(i){job.sel=i;renderEditor();update();phTab('edit')}
 let sayT=0;function say(t){const h=$('hint');h.textContent=t;h.classList.add('on');clearTimeout(sayT);sayT=setTimeout(()=>{h.classList.remove('on');h.textContent=holeMode?'Tap a surface to put a hole there':'Drag to spin · pinch to zoom · tap a part to pick it'},3500)}
 function setHoleMode(on){holeMode=on;$('holeBtn').setAttribute('aria-pressed',on);$('view').classList.toggle('holing',on);
   $('hint').textContent=on?'Tap a surface to put a hole there':'Drag to spin · pinch to zoom · tap a part to pick it';if(on)closePop()}
-const HOLE_TYPES=['rect','plenum','trans','pipe','wye','offset','plate'];
+const HOLE_TYPES=['rect','plenum','trans','pipe','wye','offset','plate','rabox','fbase'];
 // ---------- move a part into place in the assembly ----------
 let moveMode=false;
 const HINT0='Drag to spin · pinch to zoom · tap a part to pick it';
@@ -2670,18 +2723,34 @@ function addPlenum(){pushUndo();const p=newPiece('plenum');p.at={x:0,y:0,z:0,r:0
   if(hook){const J=pickXf[0]?hostPort(0,'tap',0,pickXf[0]):null;if(J){const m=r0.at.mate;bestJoint(r0,m,J,false);setJoint(r0,m,J)}renderEditor();update();resolveJoints()}
   say(hook?`Plenum added on the unit, with ${pName(r0,k+1)} hooked to its takeoff. Set the unit's opening size. Undo if you did not want that.`:'Plenum added. Set the unit opening size, then add the trunk.')}
 // add-part picker
-const BLURB={offset:'Moves the duct over or up around a beam',boot:'Floor or ceiling register boot with a round collar',wye:'Round branch at 45° (wye) or 90° (tee)',damper:'Balancing damper, round or rectangular',door:'Access door and frame, flat cut parts',rect:'Rectangular duct, W × H × length',plenum:'Box on the furnace or unit: closed top, trunk takeoff',cap:'Closes the end of a duct or pipe, sized to match',trans:'Rectangle to rectangle, with offsets',elbow:'Rectangular radius elbow, any angle',s2r:'Rectangle to round',pipe:'Round pipe',relbow:'Gored round elbow',reducer:'Round to smaller round',union:'Couplings, draw bands, flex, TDC and S and drive joints',
+const BLURB={frack:'Duct section with a filter slot, channels and cover',rabox:'Box behind a return grille with a collar to the duct',fbase:'Box under the furnace: side return, filter slot',offset:'Moves the duct over or up around a beam',boot:'Floor or ceiling register boot with a round collar',wye:'Round branch at 45° (wye) or 90° (tee)',damper:'Balancing damper, round or rectangular',door:'Access door and frame, flat cut parts',rect:'Rectangular duct, W × H × length',plenum:'Box on the furnace or unit: closed top, trunk takeoff',cap:'Closes the end of a duct or pipe, sized to match',trans:'Rectangle to rectangle, with offsets',elbow:'Rectangular radius elbow, any angle',s2r:'Rectangle to round',pipe:'Round pipe',relbow:'Gored round elbow',reducer:'Round to smaller round',union:'Couplings, draw bands, flex, TDC and S and drive joints',
   plate:'Flat sheet, place round, square and slot cutouts',custom:'Flashing, caps, Z-bars from legs and bends',stand:'Legs, top frame, bracing, foot plates',bracket:'Wall arms with braces, shelf rails',mount:'Rails and cross members, legs optional',hanger:'Trapeze or strap, rod size and spacing',member:'One piece of angle, tube, channel, strut, bar or rod'};
 function openAdd(){
   $('addTabs').innerHTML=GROUPS.map((g,i)=>`<button data-g="${i}" aria-pressed="${i===addG}">${esc(GSHORT[g]||g)}</button>`).join('');
   $('addGrid').dataset.g=addG;
-  $('addGrid').innerHTML=GROUPS.map((g,i)=>`<section data-gi="${i}"><h3>${esc(g)}</h3><div class="tgrid">${TYPES.filter(k=>T[k].grp===g).map(k=>`<button data-add="${k}"><b>${esc(T[k].name)}</b><small>${esc(BLURB[k]||'')}</small></button>`).join('')}</div></section>`).join('');
+  $('addTabs').insertAdjacentHTML('beforeend',`<button data-g="${GROUPS.length}" aria-pressed="${addG===GROUPS.length}">★ Favorites</button>`);
+  $('addGrid').innerHTML=GROUPS.map((g,i)=>`<section data-gi="${i}"><h3>${esc(g)}</h3><div class="tgrid">${TYPES.filter(k=>T[k].grp===g).map(k=>`<button data-add="${k}"><b>${esc(T[k].name)}</b><small>${esc(BLURB[k]||'')}</small></button>`).join('')}</div></section>`).join('')+favSection();
   if(!$('addDlg').open)$('addDlg').showModal()}
 let addG=0;const GSHORT={'Duct':'Duct','Fittings and unions':'Fittings','Flat and bent':'Flat / bent','Racks, stands and hangers':'Racks & hangers'};
 // phone: one panel section at a time (Parts / Edit part / Job info) instead of one long scroll
 const phone=()=>matchMedia('(max-width:860px)').matches;
 function phTab(t){$('side').dataset.tab=t;document.querySelectorAll('.ptabs [data-pt]').forEach(b=>b.setAttribute('aria-selected',b.dataset.pt===t));if(t==='job')$('jobDet').open=true}
-function addPart(type){if(type==='plenum'){addPlenum();return}pushUndo();const p=newPiece(type,cur());job.pieces.splice(job.sel+1,0,p);$('addDlg').close();select(job.sel+1);
+// ---------- favorites: saved parts or whole setups, dropped into any job ----------
+if(!Array.isArray(store.favs))store.favs=[];
+function favSection(){const F=store.favs,c=cur();
+  return `<section data-gi="${GROUPS.length}"><h3>★ Favorites</h3><p class="hint">Your saved parts and setups. Tap one to add it after the part you have picked.</p><div class="tgrid">${F.map((f,i)=>`<div class="favc"><button data-fav="${i}"><b>${esc(f.name)}</b><small>${f.pieces.length===1?esc(T[f.pieces[0].type].name):f.pieces.length+' parts'}</small></button><button class="favx" data-favdel="${i}" aria-label="Delete favorite ${esc(f.name)}">✕</button></div>`).join('')||'<p class="hint">None yet.</p>'}</div>
+  <div class="btns"><button data-favsave="one"${c?'':' disabled'}>★ Save picked part${c?`: ${esc(pName(c,job.sel))}`:''}</button><button data-favsave="all">★ Save the whole job as a setup</button></div></section>`}
+function saveFav(kind){const ps=kind==='one'?[cur()]:job.pieces;if(!ps[0])return;const def=kind==='one'?pName(ps[0],job.sel):(job.name||'My setup');
+  const name=(prompt('Name this favorite',def)||'').trim();if(!name)return;
+  const keep=new Set(ps.map(p=>p.id)),cp=JSON.parse(JSON.stringify(ps)).map(p=>{if(p.at&&p.at.mate&&!keep.has(p.at.mate.h))delete p.at.mate;if(kind==='one')delete p.at;return p});
+  store.favs.unshift({id:uid(),name:name.slice(0,60),pieces:cp});save();openAdd();say(`Saved "${name}" to Favorites.`)}
+function addFav(i){const f=store.favs[i];if(!f)return;pushUndo();const map={};
+  const ps=JSON.parse(JSON.stringify(f.pieces)).map(p=>{const n=uid();map[p.id]=n;p.id=n;return p});
+  ps.forEach(p=>{if(p.at&&p.at.mate){if(map[p.at.mate.h])p.at.mate.h=map[p.at.mate.h];else delete p.at.mate}});
+  const clean=ps.map(cleanPiece).filter(Boolean);if(!clean.length)return;clean.forEach((p,k)=>p.id=ps[k].id);
+  job.pieces.splice(job.sel+1,0,...clean);$('addDlg').close();select(job.sel+1);forceFit=true;update();
+  say(clean.length>1?`Added ${f.name} (${clean.length} parts). Use Move / mate to put it in place.`:`Added ${f.name}.`)}
+function addPart(type){if(type==='plenum'){addPlenum();return}pushUndo();const p=newPiece(type,cur());if(type==='fbase')p.at={x:0,y:0,z:-60,r:0,top:0,d:[0,0,1],u:[-1,0,0]};job.pieces.splice(job.sel+1,0,p);$('addDlg').close();select(job.sel+1);
   if(three&&job.pieces.length>1)setMoveMode(true);else say(`Added ${T[type].name}.`)}
 function step(n){
   if(n==='1')openAdd();
@@ -2705,6 +2774,7 @@ function renderEditor(){
   $('endsBox').hidden=!d.ends;if(d.ends)$('pEnds').innerHTML=opts(ENDS[d.ends],p.ends);
   $('splitBox').hidden=!d.split;if(d.split)$('pSplit').innerHTML=opts(d.split,p.split);
   $('turnBox').hidden=!d.turn;if(d.turn)$('pTurn').innerHTML=opts(TURNS,p.turn);
+  $('insBox').hidden=!insOk(p);if(insOk(p))$('pIns').innerHTML=opts(INS,p.ins||'');
   $('fields').innerHTML=fieldRows(d.fields.filter(f=>!(f[3]&&f[3].adv)),p);
   const adv=d.fields.filter(f=>f[3]&&f[3].adv);$('advBox').hidden=!adv.length&&!d.split&&!d.ends;$('advFields').innerHTML=fieldRows(adv,p);
   $('profEd').hidden=p.type!=='custom';if(p.type==='custom')renderProf();
@@ -2853,6 +2923,7 @@ function pieceRows(p){
   if(!d.frame)r.push(['Gauge',pGauge(p)+(p.gauge||job.gauge!=='auto'?'':' (standard)')]);
   if(endName(p))r.push(['Ends',endName(p)]);if(splitName(p))r.push(['Made in',splitName(p)]);
   if(d.turn)r.push(['Turns',TURNS.find(t=>t[0]===p.turn)[1]]);
+  {const I=insOf(p);if(I){const g=T[p.type].geom(q),sh=g&&g.ports&&g.ports.out&&g.ports.out.shape;r.push(['Insulation',I.n+(I.t&&sh?`. Clear inside ${(c=>c.d?fr(c.d)+' rd':fr(c.w)+' × '+fr(c.h))(clearS(sh,p))}`:'')])}}
   (q.taps||[]).forEach((t,i)=>r.push([`Tap ${i+1}`,`${t.shape==='round'||isPipe(p.type)?fr(t.d)+' round'+(t.ang&&t.ang<90?` at ${Math.round(t.ang)}°`:''):fr(t.w)+' × '+fr(t.h)+' rect'} on ${FACES_R.find(f=>f[0]===t.face)[1].toLowerCase()}, center ${fr(t.at)} from inlet${t.off?`, ${fr(t.off)} off center`:''}, ${fr(t.col)} collar${t.thru?', cut through both walls':''}`]));
   if(p.note)r.push(['Notes',p.note]);return r;
 }
@@ -2986,7 +3057,9 @@ function init(){
   $('addBtn').addEventListener('click',openAdd);$('addBtn2').addEventListener('click',openAdd);
   $('addTabs').addEventListener('click',e=>{const b=e.target.closest('[data-g]');if(b){addG=+b.dataset.g;openAdd()}});
   document.querySelector('.ptabs').addEventListener('click',e=>{const b=e.target.closest('[data-pt]');if(b)phTab(b.dataset.pt)});
-  $('addGrid').addEventListener('click',e=>{const b=e.target.closest('[data-add]');if(b)addPart(b.dataset.add)});
+  $('addGrid').addEventListener('click',e=>{const b=e.target.closest('[data-add]');if(b){addPart(b.dataset.add);return}
+    const f=e.target.closest('[data-fav]'),d=e.target.closest('[data-favdel]'),sv=e.target.closest('[data-favsave]');
+    if(f)addFav(+f.dataset.fav);if(d&&confirm(`Delete the favorite "${store.favs[+d.dataset.favdel].name}"?`)){store.favs.splice(+d.dataset.favdel,1);save();openAdd()}if(sv)saveFav(sv.dataset.favsave)});
   $('addClose').addEventListener('click',()=>$('addDlg').close());
   $('rmBtn').addEventListener('click',removePart);$('undoBtn').addEventListener('click',undo);
   $('holeBtn').addEventListener('click',()=>{if(moveMode)setMoveMode(false);setHoleMode(!holeMode)});
@@ -3022,6 +3095,7 @@ function init(){
   $('pGauge').addEventListener('change',()=>{cur().gauge=$('pGauge').value;save()});
   $('pEnds').addEventListener('change',()=>{cur().ends=$('pEnds').value;save()});
   $('pSplit').addEventListener('change',()=>{cur().split=+$('pSplit').value;update()});
+  $('pIns').addEventListener('change',()=>{pushUndo();const v=$('pIns').value;if(v)cur().ins=v;else delete cur().ins;update()});
   $('pTurn').addEventListener('change',()=>{const p=cur(),v=$('pTurn').value,vert=t=>t==='90'||t==='270';
     // a rect elbow turning up or down puts the duct height in the turn, so swap W and H to keep the duct size
     if(p.type==='elbow'&&vert(v)!==vert(p.turn)){[p.W,p.H]=[p.H,p.W];renderEditor()}p.turn=v;update()});
