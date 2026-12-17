@@ -266,6 +266,7 @@ fieldset.tap button{margin-top:8px}
 
 .favc{position:relative;display:flex}.favc>button:first-child{flex:1}.favx{position:absolute;top:4px;right:4px;width:30px;height:30px;padding:0;border-radius:50%}
 
+
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
@@ -304,6 +305,7 @@ fieldset.tap button{margin-top:8px}
     <div><label for="pQty">Qty</label><input id="pQty" inputmode="numeric"></div></div>
     <div id="fields"></div>
     <div id="turnBox"><label for="pTurn">Turns</label><select id="pTurn"></select></div>
+    <div id="insBox"><label for="pIns">Insulation</label><select id="pIns"></select></div>
     <div id="profEd" hidden></div>
     <div id="cutBox" hidden><div id="cutList"></div><button id="cutAdd" class="pri" style="margin-top:8px">Add cutout</button></div>
     <div id="tapBox" hidden><label>Taps and holes</label><div id="tapList"></div><button id="tapAdd" style="margin-top:4px">Add tap</button></div>
@@ -2024,6 +2026,12 @@ function cleanAir(a){const o=newAir();if(!a||typeof a!=='object')return o;
   return o}
 const airOn=()=>!!(job.air&&job.air.cfm>0);
 const AIR_RHO=0.075,AIR_EPS=0.0003; // standard air lb/cu ft; galvanized duct roughness, ft
+// insulation: wrap goes outside (no size change), liner goes inside and shrinks the clear airway by 2 × thickness
+const INS=[['','None'],['wrap6','Wrap R-6, 1 1/2 in, outside'],['wrap8','Wrap R-8, 2 in, outside'],['liner05','Liner 1/2 in, inside'],['liner1','Liner 1 in, inside']],INS_T={liner05:0.5,liner1:1};
+const insOk=p=>RUN_TYPES.includes(p.type)&&p.type!=='union'&&p.type!=='cap';
+const insOf=p=>p.ins&&insOk(p)&&INS.some(x=>x[0]===p.ins)?{k:p.ins,n:INS.find(x=>x[0]===p.ins)[1],t:INS_T[p.ins]||0}:null;
+const clearS=(s,p)=>{const I=p&&insOf(p);if(!I||!I.t)return s;return s.d?{d:Math.max(1,s.d-2*I.t)}:{w:Math.max(1,s.w-2*I.t),h:Math.max(1,s.h-2*I.t)}};
+function insArea(p,i){return flatsNow.filter(f=>f.pi===i).reduce((s,f)=>s+f.w*f.h*f.qty,0)/144/Math.max(1,p.qty)}
 const areaOf=s=>s.d?Math.PI*s.d*s.d/4/144:s.w*s.h/144; // sq ft
 const eqDia=s=>s.d||1.30*Math.pow(s.w*s.h,0.625)/Math.pow(s.w+s.h,0.25); // ASHRAE equivalent round for friction, in
 // friction loss, in. w.c. per 100 ft: Darcy-Weisbach with the Altshul-Tsal friction factor (ASHRAE Fundamentals)
@@ -2092,7 +2100,7 @@ function airCalc(){
   if(A.ca&&tons>0&&kind==='supply'&&A.cfm/tons<350)R.msgs.push(`California Title 24 (150.0(m)13) needs at least 350 CFM per ton on ducted cooling. ${Math.round(A.cfm)} CFM on ${A.tons} ton is ${Math.round(A.cfm/tons)} per ton.`);
   if(A.ca&&kind==='return'&&T24_RET[A.tons]){const [one,two,gr]=T24_RET[A.tons];R.msgs.push(`California Title 24 return sizing for ${A.tons} ton (Table 150.0-${one?'B or ':''}C): ${one?`one ${one} in return, or `:''}two returns ${two[0]} in and ${two[1]} in, with ${gr} sq in of filter grille. Use this if the system's airflow and fan watts are not tested.`)}
   R.terms.forEach(t=>{t.v=t.cfm>0?fpm(t.cfm,t.s):0;const lm=LIM[kind+'B'];t.lvl=t.v>lm.m?'bad':t.v>lm.t?'warn':'ok'});
-  order.forEach(n=>{if(n.p.type==='cap')return;const sh=[n.g.ports.in.shape,n.g.ports.out.shape],s=sh.reduce((a,b)=>areaOf(b)<areaOf(a)?b:a),cfm=n.cfm,lim=LIM[kind+(n.branch?'B':'T')];
+  order.forEach(n=>{if(n.p.type==='cap')return;const sh=[clearS(n.g.ports.in.shape,n.p),clearS(n.g.ports.out.shape,n.p)],s=sh.reduce((a,b)=>areaOf(b)<areaOf(a)?b:a),cfm=n.cfm,lim=LIM[kind+(n.branch?'B':'T')];
     const o={cfm,s,v:cfm>0?fpm(cfm,s):0,f:cfm>0?fric(cfm,s):0,loss:n.loss||0,branch:n.branch,lim,lvl:'ok',why:'',fix:null};
     const role=`${A.sys==='res'?'residential':'commercial'} ${kind} ${n.branch?'branch':'trunk'}`;
     if(cfm<=0){o.lvl='none';o.why='No air: every opening past here is closed off.'}
@@ -2121,7 +2129,7 @@ const C_BR=vr=>lin([0,.2,.4,.6,.8,1,1.2,1.4,1.6,1.8,2],[1,1.03,1.08,1.18,1.33,1.
 const C_MAIN=vr=>lin([0,.1,.2,.3,.4,.5,.6,.8,1],[.4,.32,.26,.2,.14,.1,.06,.02,0],vr);
 const pv=v=>Math.pow(v/4005,2);
 function pieceLoss(n,cfm){const p=n.p,q=n.q,o={f:0,c:0,len:0,what:''};if(cfm<=0)return o;
-  const si=n.g.ports.in.shape,so=n.g.ports.out.shape,small=areaOf(so)<areaOf(si)?so:si,big=small===so?si:so,v=fpm(cfm,small),re=8.56*eqDia(small)*v;
+  const si=clearS(n.g.ports.in.shape,n.p),so=clearS(n.g.ports.out.shape,n.p),small=areaOf(so)<areaOf(si)?so:si,big=small===so?si:so,v=fpm(cfm,small),re=8.56*eqDia(small)*v;
   const len=p.type==='elbow'?(q.R+q.W/2)*q.A*D2R:p.type==='relbow'?q.Rc*q.A*D2R:(q.L||0);
   o.len=len;o.f=fric(cfm,small)*len/12/100;
   if(p.type==='relbow'){const g=Math.max(3,Math.min(5,Math.round(q.n)));o.c=lin([.75,1,1.5,2],C_GORE[g],q.Rc/q.D)*K_TH(q.A)*K_RE(re)*pv(v);o.what=`${Math.round(q.n)}-gore elbow`}
@@ -2216,6 +2224,7 @@ function cleanPiece(x){
   if(d.ends&&ENDS[d.ends].some(e=>e[0]===x.ends))p.ends=x.ends;
   if(d.split&&d.split.some(s=>s[0]===+x.split))p.split=+x.split;
   if(d.turn&&TURNS.some(t=>t[0]===x.turn))p.turn=x.turn;
+  if(typeof x.ins==='string'&&INS.some(i=>i[0]===x.ins&&i[0]))p.ins=x.ins;
   if(d.taps&&Array.isArray(x.taps))p.taps=x.taps.slice(0,20).map(t=>{const n=newTap();for(const k of ['d','w','h','at','off','col'])if(t&&isFinite(+t[k]))n[k]=+t[k];
     if(t&&FACES_R.some(f=>f[0]===t.face))n.face=t.face;if(t&&+t.ang>=30&&+t.ang<90)n.ang=+t.ang;n.thru=t&&+t.thru?1:0;if(t&&['round','rect'].includes(t.shape))n.shape=t.shape;return n});
   if(d.cuts&&Array.isArray(x.cuts))p.cuts=x.cuts.slice(0,60).map(c=>{const n=newCut();for(const k of ['d','w','h','x','y'])if(c&&isFinite(+c[k]))n[k]=+c[k];
@@ -2230,7 +2239,7 @@ function cleanJob(x){
   const j=x&&(x.job||x);if(!j||!Array.isArray(j.pieces))throw 0;
   const o=newJob();for(const k of ['name','cust','site','tech','phone','need','notes'])o[k]=String(j[k]||'').slice(0,2000);
   o.gauge=GAUGES.includes(j.gauge)?j.gauge:'auto';
-  o.pieces=j.pieces.map(cleanPiece).filter(Boolean);if(!o.pieces.length)throw 0;o.air=cleanAir(j.air);o.sel=0;o.status=STATUS_K.includes(j.status)?j.status:'new';if(j.statusT)o.statusT=+j.statusT||0;o.photos=cleanPhotos(j.photos);if(j.fab&&typeof j.fab==='object'){o.fab={};const ids=new Set(o.pieces.map(p=>p.id));for(const [k,v] of Object.entries(j.fab))if(ids.has(k)&&v>=0&&v<=4)o.fab[k]=v|0}if(typeof j.example==='string'&&/^\w{1,20}$/.test(j.example))o.example=j.example;return o;
+  o.pieces=j.pieces.map(cleanPiece).filter(Boolean);if(!o.pieces.length)throw 0;o.air=cleanAir(j.air);o.sel=0;o.status=STATUS_K.includes(j.status)?j.status:'new';if(j.statusT)o.statusT=+j.statusT||0;o.photos=cleanPhotos(j.photos);if(Array.isArray(j.buy))o.buy=j.buy.slice(0,100).map(b=>({k:String(b.k||'').slice(0,20),n:String(b.n||'').slice(0,120),q:Math.max(0,+b.q||0),c:Math.max(0,+b.c||0)}));if(j.fab&&typeof j.fab==='object'){o.fab={};const ids=new Set(o.pieces.map(p=>p.id));for(const [k,v] of Object.entries(j.fab))if(ids.has(k)&&v>=0&&v<=4)o.fab[k]=v|0}if(typeof j.example==='string'&&/^\w{1,20}$/.test(j.example))o.example=j.example;return o;
 }
 
 // ---------- geometry for a piece ----------
@@ -2726,6 +2735,7 @@ function renderEditor(){
   $('endsBox').hidden=!d.ends;if(d.ends)$('pEnds').innerHTML=opts(ENDS[d.ends],p.ends);
   $('splitBox').hidden=!d.split;if(d.split)$('pSplit').innerHTML=opts(d.split,p.split);
   $('turnBox').hidden=!d.turn;if(d.turn)$('pTurn').innerHTML=opts(TURNS,p.turn);
+  $('insBox').hidden=!insOk(p);if(insOk(p))$('pIns').innerHTML=opts(INS,p.ins||'');
   $('fields').innerHTML=fieldRows(d.fields.filter(f=>!(f[3]&&f[3].adv)),p);
   const adv=d.fields.filter(f=>f[3]&&f[3].adv);$('advBox').hidden=!adv.length&&!d.split&&!d.ends;$('advFields').innerHTML=fieldRows(adv,p);
   $('profEd').hidden=p.type!=='custom';if(p.type==='custom')renderProf();
@@ -2874,6 +2884,7 @@ function pieceRows(p){
   if(!d.frame)r.push(['Gauge',pGauge(p)+(p.gauge||job.gauge!=='auto'?'':' (standard)')]);
   if(endName(p))r.push(['Ends',endName(p)]);if(splitName(p))r.push(['Made in',splitName(p)]);
   if(d.turn)r.push(['Turns',TURNS.find(t=>t[0]===p.turn)[1]]);
+  {const I=insOf(p);if(I){const g=T[p.type].geom(q),sh=g&&g.ports&&g.ports.out&&g.ports.out.shape;r.push(['Insulation',I.n+(I.t&&sh?`. Clear inside ${(c=>c.d?fr(c.d)+' rd':fr(c.w)+' × '+fr(c.h))(clearS(sh,p))}`:'')])}}
   (q.taps||[]).forEach((t,i)=>r.push([`Tap ${i+1}`,`${t.shape==='round'||isPipe(p.type)?fr(t.d)+' round'+(t.ang&&t.ang<90?` at ${Math.round(t.ang)}°`:''):fr(t.w)+' × '+fr(t.h)+' rect'} on ${FACES_R.find(f=>f[0]===t.face)[1].toLowerCase()}, center ${fr(t.at)} from inlet${t.off?`, ${fr(t.off)} off center`:''}, ${fr(t.col)} collar${t.thru?', cut through both walls':''}`]));
   if(p.note)r.push(['Notes',p.note]);return r;
 }
@@ -3045,6 +3056,7 @@ function init(){
   $('pGauge').addEventListener('change',()=>{cur().gauge=$('pGauge').value;save()});
   $('pEnds').addEventListener('change',()=>{cur().ends=$('pEnds').value;save()});
   $('pSplit').addEventListener('change',()=>{cur().split=+$('pSplit').value;update()});
+  $('pIns').addEventListener('change',()=>{pushUndo();const v=$('pIns').value;if(v)cur().ins=v;else delete cur().ins;update()});
   $('pTurn').addEventListener('change',()=>{const p=cur(),v=$('pTurn').value,vert=t=>t==='90'||t==='270';
     // a rect elbow turning up or down puts the duct height in the turn, so swap W and H to keep the duct size
     if(p.type==='elbow'&&vert(v)!==vert(p.turn)){[p.W,p.H]=[p.H,p.W];renderEditor()}p.turn=v;update()});
