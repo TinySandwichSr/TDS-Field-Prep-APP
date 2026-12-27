@@ -232,7 +232,7 @@ fieldset.tap button{margin-top:8px}
   .gtabs{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 4px}
   .gtabs button{padding:8px 12px;font-size:14px;font-weight:700;border-radius:999px}
   .gtabs button[aria-pressed=true]{background:#ff6b1a;color:#fff;border-color:#ff6b1a}
-  #addGrid section{display:none}#addGrid[data-g="0"] section[data-gi="0"],#addGrid[data-g="1"] section[data-gi="1"],#addGrid[data-g="2"] section[data-gi="2"],#addGrid[data-g="3"] section[data-gi="3"],#addGrid[data-g="4"] section[data-gi="4"]{display:block}
+  #addGrid section{display:none}#addGrid[data-g="0"] section[data-gi="0"],#addGrid[data-g="1"] section[data-gi="1"],#addGrid[data-g="2"] section[data-gi="2"],#addGrid[data-g="3"] section[data-gi="3"],#addGrid[data-g="4"] section[data-gi="4"],#addGrid[data-g="5"] section[data-gi="5"]{display:block}
   #addGrid h3{display:none}
   .tgrid{grid-template-columns:1fr 1fr;gap:6px}.tgrid button{padding:8px 9px}.tgrid b{font-size:15px}.tgrid small{font-size:12px;line-height:1.25}
   .tapHint{display:none}
@@ -359,6 +359,7 @@ fieldset.tap button{margin-top:8px}
   <h3>Build the job</h3>
   <ol>
     <li>Open <b>Job</b> at the top and fill in the job name, customer, site and your name.</li>
+    <li>Start with the unit if you know it: tap <b>+ Part</b>, then <b>Furnaces and units</b>, and pick the furnace, air handler or rooftop unit. It is drawn to size with its real duct openings. The next plenum, filter base or duct you add snaps onto it and takes its size.</li>
     <li>Tap <b>+ Part</b> and pick what you need. It joins onto the part you have picked. Tap any part in the 3D view to pick it; <b>Remove</b> takes it out and <b>Undo</b> brings it back.</li>
     <li>Type the sizes. The 3D view updates as you type. Drag to spin it, pinch to zoom.</li>
     <li>Need a hole? Tap <b>Add hole</b>, then tap the spot on the duct, pipe or sheet. Set its size in the box that pops up. Tap an existing hole to change or delete it. Pick <b>Through both walls</b> if it goes all the way through.</li>
@@ -370,6 +371,7 @@ fieldset.tap button{margin-top:8px}
   <p>Want to see it in action? Tap <b>Open job</b> and pick an example: a warehouse with a 20 ton rooftop unit (TDC main on trapeze hangers, round branches, return with a filter rack), an attic with a horizontal furnace and wrapped runs to ceiling boots, or a basement with a furnace on a filter base, a supply trunk to floor boots and a return trunk.</p>
   <h3>What you can build</h3>
   <ul>
+    <li><b>Furnaces and units</b>: Trane, Carrier, Goodman and Lennox furnaces, Trane and Mitsubishi air handlers, Trane and Carrier rooftop units, or type the sizes of any other. They are there to fit the duct to; they are not part of the TDS quote. Sizes come from the makers' spec sheets, and makers change them, so measure the unit on site before you order.</li>
     <li><b>Duct</b>: straight duct, transitions, radius elbows, square to round, round pipe and round elbows. Put round or rectangular <b>taps</b> on straight duct, transitions and pipe.</li>
     <li><b>Fittings and unions</b>: reducers, slip couplings, draw bands, flex connectors, TDC and S and drive joints.</li>
     <li><b>Flat and bent</b>: a flat sheet with cutouts placed where you need them, and brake parts (flashing, caps, Z-bars) from legs and bends.</li>
@@ -2115,8 +2117,111 @@ T.member={name:'Single member',grp:'Racks, stands and hangers',frame:1,
   geom(p){const o=G({});o.members.push(Mb(p.stock,[-p.L/2,0,STOCK[p.stock].b/2],[p.L/2,0,STOCK[p.stock].b/2],[0,0,1],'Member',p.L,{sq:'Square',m1:'45° one end',m2:'45° both ends'}[p.cut]));
     o.tags.push([`${fr(p.L)}`,[0,-3,0]]);return o},
   dims:p=>[['Stock',STOCK[p.stock].n],['Length',fr(p.L)],['Ends',selName('member','cut',p.cut)]]};
+// ---------- the unit itself: furnaces, air handlers and rooftop units, drawn to size so duct snaps on ----------
+// Sizes in inches, read from the makers' own drawings (Dec 2026). TDS does not make these: no gauge, no flats, no price.
+// Seen from the front (door side): front = -x, left = +y, up = z. Supply and return sizes are width × depth of the opening.
+//   Trane S9V2       submittal S9V2B040U3V-SUB-2D (Sep 2024)      Trane TEM6       AHR-PSD009C-EN (Jul 2026)
+//   Carrier 59SC5    59SC5A-10PD                                  Goodman GM9S96   SS-GM9S96
+//   Lennox ML296UHV  EHB ML296UHV (Jul 2026)                      Mitsubishi       SVZ product guide, PVA-A..AA7 submittals
+//   Trane Precedent  RT-SVX21R-EN (2015, R-410A units)            Carrier 48TC     48TC-7-16-03PD
+// kind: furn = gas furnace, ah = air handler, rtu = rooftop unit.
+// furnaces and air handlers: D cabinet depth, door = how far the door stands out, sb/rb = supply/return distance from the back
+// models: [key, name, cabinet W, H, supply w, supply d, return w, return d, cooling tons, most CFM listed]
+const UNITS={
+  s9v2:{n:'Trane S9V2 gas furnace',tag:'TRANE',kind:'furn',hint:'96% gas furnace, 3 to 5 ton',D:28.0625,door:.6875,H:34,sb:.625,rb:.875,side:[18.3125,14.375,.8125,1.25],m:[
+    ['b040','S9V2B040U3, 40k BTU, 3 ton, 17 1/2 wide',17.5,0,16.1875,20.25,15.75,20,3],['b060','S9V2B060U4, 60k BTU, 4 ton, 17 1/2 wide',17.5,0,16.1875,20.25,15.75,20,4],['b080','S9V2B080U4, 80k BTU, 4 ton, 17 1/2 wide',17.5,0,16.1875,20.25,15.75,20,4],
+    ['c080','S9V2C080U5, 80k BTU, 5 ton, 21 wide',21,0,19.6875,20.25,19.25,20,5],['c100','S9V2C100U5, 100k BTU, 5 ton, 21 wide',21,0,19.6875,20.25,19.25,20,5],['d120','S9V2D120U5, 120k BTU, 5 ton, 24 1/2 wide',24.5,0,23.1875,20.25,22.75,20,5]]},
+  c59:{n:'Carrier 59SC5 gas furnace',tag:'CARRIER',kind:'furn',hint:'96% gas furnace, 2 to 5 ton',D:28.75,door:.75,H:35,sb:.75,rb:.625,side:[22,14.8125,1,1.3125],m:[
+    ['02608','026-08, 26k BTU, 2 ton, 14 3/16 wide',14.1875,0,12.5,19.125,12.5625,21.625,2,775],['04010','040-10, 40k BTU, 2.5 ton, 14 3/16 wide',14.1875,0,12.5,19.125,12.5625,21.625,2.5,905],['06010','060-10, 60k BTU, 3 ton, 14 3/16 wide',14.1875,0,12.5,19.125,12.5625,21.625,3,1130],
+    ['06014','060-14, 60k BTU, 3.5 ton, 17 1/2 wide',17.5,0,15.875,19.125,16,21.625,3.5,1420],['08016','080-16, 80k BTU, 4 ton, 21 wide',21,0,19.375,19.125,19.5,21.625,4,1600],['10020','100-20, 100k BTU, 5 ton, 21 wide',21,0,19.375,19.125,19.5,21.625,5,2065],['12020','120-20, 120k BTU, 5 ton, 24 1/2 wide',24.5,0,22.875,19.125,23,21.625,5,2105]]},
+  gm9:{n:'Goodman GM9S96 gas furnace',tag:'GOODMAN',kind:'furn',hint:'96% gas furnace, 3 to 5 ton',D:28,door:.75,H:34.5,sb:.75,rb:1.375,side:[23,14,1.375,1.5],nodown:1,m:[
+    ['a040','0403A, 40k BTU, 3 ton, 14 wide',14,0,12.5,19.5,10.125,23.5,3],['b060','0603B, 60k BTU, 3 ton, 17 1/2 wide',17.5,0,16,19.5,13.625,23.5,3],['b080','0803B, 80k BTU, 3 ton, 17 1/2 wide',17.5,0,16,19.5,13.625,23.5,3],
+    ['c080','0804C, 80k BTU, 4 ton, 21 wide',21,0,19.5,19.5,17.5,23.5,4],['c100','1005C, 100k BTU, 5 ton, 21 wide',21,0,19.5,19.5,17.5,23.5,5],['d120','1205D, 120k BTU, 5 ton, 24 1/2 wide',24.5,0,23,19.5,20.875,23.5,5]]},
+  ml2:{n:'Lennox ML296UHV gas furnace',tag:'LENNOX',kind:'furn',hint:'96% gas furnace, 3 to 5 ton',D:27.75,door:1,H:33,sb:.5625,rb:1,side:[23,14,1.5,1.9375],nodown:1,m:[
+    ['b045','045XV36B, 44k BTU, 3 ton, 17 1/2 wide',17.5,0,16.375,19.4375,16,23.5,3],['b070','070XV36B, 66k BTU, 3 ton, 17 1/2 wide',17.5,0,16.375,19.4375,16,23.5,3],['c090','090XV48C, 88k BTU, 4 ton, 21 wide',21,0,19.875,19.4375,19.5,23.5,4],['c110','110XV60C, 110k BTU, 5 ton, 21 wide',21,0,19.875,19.4375,19.5,23.5,5]]},
+  tem6:{n:'Trane TEM6 air handler',tag:'TRANE',kind:'ah',hint:'Heat pump or AC air handler, 2 to 5 ton',D:21.125,door:0,sb:1,rb:.5,m:[
+    ['b02','TEM6B02, 2 ton, 18 1/2 wide',18.5,46.77,16.5,12.15,16.75,18.75,2,800],['b03','TEM6B03, 2.5 ton, 18 1/2 wide',18.5,46.77,16.5,12.15,16.75,18.75,2.5,1000],['d04','TEM6D04, 3 ton, 23 1/2 wide',23.5,51.27,21.5,12.15,21.75,18.75,3,1200],
+    ['d05','TEM6D05, 3.5 ton, 23 1/2 wide',23.5,51.27,21.5,12.15,21.75,18.75,3.5,1400],['d06','TEM6D06, 4 ton, 23 1/2 wide',23.5,57.4,21.5,12.15,21.75,18.75,4,1600],['d07','TEM6D07, 5 ton, 23 1/2 wide',23.5,57.4,21.5,12.15,21.75,18.75,5,2000]]},
+  svz:{n:'Mitsubishi SVZ air handler',tag:'MITSUBISHI',kind:'ah',hint:'Heat pump air handler, 1 to 3 ton',D:21.625,door:0,sb:1.125,rb:1.0625,m:[
+    ['kp12','SVZ-KP12, 1 ton, 17 wide',17,39.8125,14.8125,15.875,14.1875,18.5625,1,448],['kp18','SVZ-KP18, 1.5 ton, 17 wide',17,39.8125,14.8125,15.875,14.1875,18.5625,1.5,675],['kp24','SVZ-KP24, 2 ton, 17 wide',17,39.8125,14.8125,15.875,14.1875,18.5625,2,735],
+    ['kp30','SVZ-KP30, 2.5 ton, 21 wide',21,43.75,18.8125,15.875,18.1875,18.5625,2.5,875],['kp36','SVZ-KP36, 3 ton, 21 wide',21,43.75,18.8125,15.875,18.1875,18.5625,3,910]]},
+  pva:{n:'Mitsubishi PVA air handler',tag:'MITSUBISHI',kind:'ah',hint:'P-Series heat pump air handler, 1 to 3.5 ton',D:21.625,door:0,sb:1.125,rb:1.0625,m:[
+    ['a12','PVA-A12, 1 ton, 17 wide',17,50.25,14.8125,15.875,14.1875,18.5625,1],['a18','PVA-A18, 1.5 ton, 17 wide',17,50.25,14.8125,15.875,14.1875,18.5625,1.5],['a24','PVA-A24, 2 ton, 21 wide',21,54.25,18.8125,15.875,18.1875,18.5625,2],['a30','PVA-A30, 2.5 ton, 21 wide',21,54.25,18.8125,15.875,18.1875,18.5625,2.5],
+    ['a36','PVA-A36, 3 ton, 25 wide',25,59.5,22.8125,15.875,22.1875,18.5625,3,1125],['a42','PVA-A42, 3.5 ton, 25 wide',25,59.5,22.8125,15.875,22.1875,18.5625,3.5,1485]]},
+  // rooftop units. models: [key, name, length, depth front to back, height, tons, openings]
+  // openings = {down:[supply, return], side:[supply, return], face}: down = [from the end, along the length, from the front, front to back];
+  // side = [from the end (or the front), width, up from the base, height]. end: which end the openings are at, seen from the front
+  prec:{n:'Trane Precedent rooftop unit',tag:'TRANE',kind:'rtu',hint:'Packaged gas/electric, 3 to 10 ton',end:'left',face:'back',m:[
+    ...[['t3','3 ton',3],['t4','4 ton',4],['t5','5 ton',5]].map(([k,n,t])=>[k,`Precedent ${n}`,69.875,44.25,36.25,t,{down:[[26.875,15.5,24.25,16],[3.625,14,16.25,24]],side:[[25.3125,17.25,4.75,14.75],[3.1875,13.25,4.75,23.25]]}]),
+    ...[['t6','6 ton',6,40.875],['t7','7.5 ton, single compressor',7.5,40.875],['t7d','7.5 ton, dual compressor',7.5,46.875],['t8','8.5 ton',8.5,46.875],['t10','10 ton',10,46.875]].map(([k,n,t,h])=>[k,`Precedent ${n}`,88.625,53.25,h,t,{down:[[31,17.5,16.25,33],[3.625,17.5,17.125,32.125]],side:[[30,19.25,4.75,23.875],[3.875,16.75,4.75,32.25]]}])]},
+  c48:{n:'Carrier 48TC rooftop unit',tag:'CARRIER',kind:'rtu',hint:'Packaged gas/electric, 7.5 to 10 ton',end:'right',face:'end',m:
+    [['t08','48TC-08, 7.5 ton',7.5,41.25,33.75],['t09','48TC-09, 8.5 ton',8.5,49.375,36.375],['t12','48TC-12, 10 ton',10,49.375,36.375]].map(([k,n,t,h,rh])=>[k,n,88.125,59.5,h,t,{down:[[3.25,14,6.25,28.75],[3.25,36.375,40.375,12.625]],side:[[6.25,28.375,5.75,13.875],[41.875,12.625,5.75,rh]]}])},
+  other:{n:'Other furnace or air handler',tag:'UNIT',kind:'furn',hint:'Type the cabinet and opening sizes off your unit',cust:1,m:[['x','Your sizes']]}};
+const UNIT_ORDER=Object.keys(UNITS);
+const uFam=p=>UNITS[p.fam]||UNITS.s9v2,uMod=p=>{const F=uFam(p);return F.m.find(m=>m[0]===p.mdl)||F.m[0]};
+const uRtu=p=>uFam(p).kind==='rtu',uTons=p=>{const F=uFam(p),m=uMod(p);return F.cust?0:F.kind==='rtu'?m[5]:m[8]};
+const uName=p=>{const F=uFam(p),m=uMod(p);return F.cust?F.n:`${F.n.replace(/ (gas furnace|air handler|rooftop unit)$/,'')} ${m[1].split(',')[0].replace(/^(S9V2|TEM6|SVZ-|PVA-|Precedent |48TC-)/,'').trim()}${F.kind==='furn'?' furnace':F.kind==='ah'?' air handler':' rooftop unit'}`};
+const uCfm=p=>{const t=uTons(p),m=uMod(p),top=uFam(p).kind==='rtu'?0:m[9]||0;return t?Math.round(top?Math.min(top,t*400):t*400):0};
+const U_POS=[['up','Upright, air blows up'],['left','On its side, air blows left'],['right','On its side, air blows right'],['down','Upside down, air blows down (downflow)']];
+const U_RET=[['bottom','Bottom'],['left','Left side'],['right','Right side'],['both','Both sides'],['botside','Bottom and left side']];
+// cabinet and openings of a unit, already turned to its position and sitting on z = 0.
+// opening: k 0 supply, 1 return (bottom, or the rooftop return), 2 left side return, 3 right side return, 9 the cabinet base (a filter base goes under it);
+// c center, n the way out of the cabinet, u the "up" of its shape, w along u × n, h along u
+function unitBox(p){
+  const F=uFam(p),m=uMod(p),O=[];
+  if(F.kind==='rtu'){const [,,L,W,H,,op]=m,x0=-W/2,left=F.end==='left',e=left?1:-1,dn=p.air!=='side';
+    (dn?op.down:op.side).forEach((a,k)=>{
+      if(dn)O.push({k,on:1,n:[0,0,-1],u:[-1,0,0],w:a[1],h:a[3],c:[x0+a[2]+a[3]/2,e*(L/2-a[0]-a[1]/2),0]});
+      else if(F.face==='back')O.push({k,on:1,n:[1,0,0],u:[0,0,1],w:a[1],h:a[3],c:[W/2,e*(L/2-a[0]-a[1]/2),a[2]+a[3]/2]});
+      else O.push({k,on:1,n:[0,e,0],u:[0,0,1],w:a[1],h:a[3],c:[x0+a[0]+a[1]/2,e*L/2,a[2]+a[3]/2]})});
+    return {F,m,W:L,D:W,H,door:0,O,rtu:1,e,turn:v=>v}}
+  const C=F.cust,D=C?p.D:F.D,W=C?p.W:m[2],H=C?p.H:m[3]||F.H,sw=C?p.sW:m[4],sd=C?p.sD:m[5],rw=C?p.rW:m[6],rd=C?p.rD:m[7],sb=C?(D-sd)/2:F.sb,rb=C?(D-rd)/2:F.rb,x1=D/2;
+  const pos=p.pos||'up',ret=pos==='up'&&F.kind==='furn'?p.ret:'bottom',bot=ret==='bottom'||ret==='botside';
+  const S=C?[rd,Math.min(14,H/2),rb,1.5]:F.side;
+  O.push({k:0,on:1,n:[0,0,1],u:[-1,0,0],w:sw,h:sd,c:[x1-sb-sd/2,0,H]},{k:1,on:bot,n:[0,0,-1],u:[-1,0,0],w:rw,h:rd,c:[x1-rb-rd/2,0,0]});
+  if(S)for(const [k,s] of [[2,1],[3,-1]])O.push({k,on:pos==='up'&&(ret==='both'||ret===(s>0?'left':'right')||(s>0&&ret==='botside')),n:[0,s,0],u:[0,0,1],w:S[0],h:S[1],c:[x1-S[2]-S[0]/2,s*W/2,S[3]+S[1]/2]});
+  O.push({k:9,base:1,on:0,n:[0,0,-1],u:[-1,0,0],w:W,h:D,c:[0,0,0]});
+  const rot=pos==='left'?v=>[v[0],v[2],-v[1]]:pos==='right'?v=>[v[0],-v[2],v[1]]:pos==='down'?v=>[v[0],-v[1],-v[2]]:v=>v,lift=pos==='up'?0:pos==='down'?H:W/2,turn=v=>{const r=rot(v);return [r[0],r[1],r[2]+lift]};
+  O.forEach(o=>{o.c=turn(o.c);o.n=rot(o.n);o.u=rot(o.u)});
+  return {F,m,W,D,H,door:C?0:F.door,O,rtu:0,turn,pos}}
+const U_OPEN={0:'supply',1:'return',2:'left side return',3:'right side return',9:'base'};
+const unitOpens=p=>unitBox(readPiece(p).q).O;
+const uText=(p,o)=>`${fr(o.w)} × ${fr(o.h)}`;
+T.unit={name:'Unit',grp:'Furnaces and units',frame:1,
+  fields:[['fam','Make',UNIT_ORDER[0],{sel:UNIT_ORDER.map(k=>[k,UNITS[k].n])}],
+    ['mdl','Model',UNITS.s9v2.m[0][0],{sel:UNIT_ORDER.flatMap(k=>UNITS[k].m.map(m=>[m[0],m[1]])),show:p=>uFam(p).m.map(m=>[m[0],m[1]]),hint:'Pick the one on the nameplate. Units with the same cabinet width have the same openings.'}],
+    ['pos','How it sits','up',{sel:U_POS}],['ret','Return air comes in','bottom',{sel:U_RET}],
+    ['air','Duct connects','down',{sel:[['down','Under the unit, through the roof (downflow)'],['side','On the side of the unit (horizontal)']]}],
+    ['W','Cabinet width',17.5],['D','Cabinet depth',28],['H','Cabinet height',34],['sW','Supply opening width',16],['sD','Supply opening depth',20],['rW','Return opening width',15.75],['rD','Return opening depth',20]],
+  hide:p=>{const F=uFam(p),h=F.cust?['mdl']:['W','D','H','sW','sD','rW','rD'];if(F.kind==='rtu')h.push('pos','ret');else h.push('air');if(F.kind==='ah'||(p.pos||'up')!=='up')h.push('ret');return h},
+  geom(p){const B=unitBox(p),{F,W,D,H,O}=B,o=G({decals:[]}),t=B.turn,x0=-D/2;
+    const slab=(name,a,b,col)=>{const [ax,ay,az]=a,[bx,by,bz]=b,lp=z=>[[ax,ay,z],[ax,by,z],[bx,by,z],[bx,ay,z]].map(t),lo=lp(az),hi=lp(bz);
+      o.parts.push({name,b:lo,t:hi,closed:true,seams:[],creases:new Set([0,1,2,3]),noFlat:1,col});
+      for(const f of [lo,hi])o.parts.push(Object.assign(faceStrip(f,name),{col}))};
+    slab('cabinet',[x0,-W/2,0],[D/2,W/2,H],'unit');
+    if(B.rtu){const h=H-3,n=3,e=B.e; // rail, access panels, condenser fan at the end away from the duct
+      for(let k=0;k<n;k++)slab('panel',[x0-.3,-W/2+1+k*(W-2)/n+.4,3],[x0,-W/2+1+(k+1)*(W-2)/n-.4,h],'unitDoor');
+      const r=Math.min(D,W)*.27,c=[0,-e*(W/2-r-4)],ring=(R,z)=>Array.from({length:28},(_,i)=>{const a=i/28*Math.PI*2;return [c[0]+R*Math.cos(a),c[1]+R*Math.sin(a),z]});
+      o.parts.push({name:'fan',b:ring(r,H),t:ring(r,H+1),closed:true,seams:[],creases:new Set(),noFlat:1,col:'unitDark'},Object.assign(faceStrip(ring(r,H+1),'fan'),{col:'unitDark'}));
+      for(const q of [.35,.7])o.parts.push({name:'fan',b:ring(r*q,H+1.1),t:ring(r*q+.6,H+1.1),closed:true,seams:[],creases:new Set(),noFlat:1,col:'unit'});
+      o.decals.push({txt:F.tag,c:[x0-.4,0,H*.72],r:[0,-1,0],u:[0,0,1],w:Math.min(24,W*.3)})}
+    else{const dr=Math.max(.3,B.door),mid=F.kind==='ah'?H*.52:H*.46;
+      slab('door',[x0-dr,-W/2+.4,1],[x0,W/2-.4,mid-.3],'unitDoor');slab('door',[x0-dr,-W/2+.4,mid+.3],[x0,W/2-.4,H-1.2],'unitDoor');
+      o.decals.push({txt:F.tag,c:t([x0-dr-.08,0,H-5.5]),r:vsub(t([0,-1,0]),t([0,0,0])),u:vsub(t([0,0,1]),t([0,0,0])),w:Math.min(12,W*.62)})}
+    O.filter(q=>q.on).forEach(q=>{const l=vcross(q.u,q.n),P=(a,b,s)=>vadd(vadd(q.c,vmul(q.n,s)),vadd(vmul(l,a*q.w/2),vmul(q.u,b*q.h/2))),lp=s=>[P(1,1,s),P(-1,1,s),P(-1,-1,s),P(1,-1,s)];
+      o.parts.push({name:'tap collar',tap:q.k,b:lp(.02),t:lp(.03),closed:true,seams:[],creases:new Set([0,1,2,3]),noFlat:1});
+      const nm=U_OPEN[q.k];o.tags.push([`${nm[0].toUpperCase()+nm.slice(1)} ${uText(p,q)}`,vadd(q.c,vmul(q.n,3))])});
+    o.base=O.find(q=>q.base);o.anc=[0,p.pos==='left'&&!B.rtu?H/2:p.pos==='right'&&!B.rtu?-H/2:0,0]; // it is placed by the middle of the cabinet's underside
+    const F0=t([x0-B.door,0,H/2]);o.tags.push(['Front',vadd(F0,[-3,0,0])]);
+    if(F.nodown&&p.pos==='down')o.warn.push(`The maker lists this model for air up or on its side only. A downflow job needs their downflow model, so check the sizes against its spec sheet.`);
+    if(F.cust&&(p.sW>p.W||p.sD>p.D||p.rW>p.W||p.rD>p.D))o.warn.push('An opening is bigger than the cabinet. Check the sizes.');
+    return o},
+  dims:p=>{const B=unitBox(p),F=B.F,on=B.O.filter(o=>o.on);
+    return [['Unit',F.cust?'Your sizes':`${F.n}, ${B.m[1]}`],['Cabinet',B.rtu?`${fr(B.W)} long × ${fr(B.D)} front to back × ${fr(B.H)} tall`:`${fr(B.W)} wide × ${fr(B.D+B.door)} deep × ${fr(B.H)} tall`],
+      ...on.map(o=>[U_OPEN[o.k][0].toUpperCase()+U_OPEN[o.k].slice(1)+' opening',uText(p,o)]),
+      B.rtu?['Duct connects',selName('unit','air',p.air)]:['How it sits',selName('unit','pos',p.pos)],['TDS quote','Shown for fit. Not part of the TDS quote.']]}};
 const TYPES=Object.keys(T);
-const GROUPS=['Duct','Fittings and unions','Flat and bent','Racks, stands and hangers'];
+const GROUPS=['Furnaces and units','Duct','Fittings and unions','Flat and bent','Racks, stands and hangers'];
 const RUN_TYPES=TYPES.filter(k=>T[k].grp==='Duct'||T[k].grp==='Fittings and unions');
 
 // ---------- airflow: the unit's CFM carried through the run (ACCA Manual D / SMACNA equal friction) ----------
@@ -2186,17 +2291,20 @@ function runGraph(){
     const shut=!!(T[p.type].noOut&&T[p.type].noOut(q)),n={i,p,g,q,link:{},ports:shut?['in']:['in','out']};(q.taps||[]).forEach((t,k)=>{if(!t.thru)n.ports.push('t'+k)});N[p.id]=n;list.push(n);
     if(p.at){const m=p.at.mate;if(m&&N[m.h])link(n,m.oe,N[m.h],m.he==='tap'?'t'+m.ti:m.he)}else if(last)link(n,'in',last,'out');
     last=shut?null:n});
-  const A=job.air||{},src=list.length?N[A.src]||list.find(n=>!n.link.in&&n.p.type!=='cap')||list[0]:null;
+  const A=job.air||{},want=A.kind==='return'?1:0;
+  // a piece on a unit: that end is the unit's, not an open end. The air starts there unless the tech picked another piece
+  list.forEach(n=>{const m=n.p.at&&n.p.at.mate,u=m&&m.he==='tap'?mateHost(n.p):null;if(isUnit(u))n.unit={end:m.oe,ret:m.ti>0?1:0}});
+  const src=list.length?N[A.src]||list.find(n=>n.unit&&n.unit.ret===want)||list.find(n=>!n.link.in&&n.p.type!=='cap')||list[0]:null;
   return {N,list,src}}
 // open duct ends on a piece that an end cap could close (not the end on the unit)
 function openEnds(i){const p=job.pieces[i];if(!p||!RUN_TYPES.includes(p.type)||p.type==='cap')return [];
-  const {list,src}=runGraph(),n=list.find(x=>x.i===i);if(!n)return [];return n.ports.filter(k=>(k==='in'||k==='out')&&!n.link[k]&&!(k==='in'&&n===src))}
+  const {list,src}=runGraph(),n=list.find(x=>x.i===i);if(!n)return [];return n.ports.filter(k=>(k==='in'||k==='out')&&!n.link[k]&&!(n.unit&&n.unit.end===k)&&!(k==='in'&&n===src&&!n.unit))}
 function airCalc(){
   const A=job.air||newAir(),R={on:airOn(),pc:{},terms:[],caps:[],msgs:[],src:null,none:[],total:0};if(!R.on)return R;
   const {N,list,src}=runGraph();
   if(!list.length)return R;
   R.src=src.i;
-  const entry=!src.link.in?'in':!src.link.out?'out':'in';
+  const entry=src.unit?src.unit.end:!src.link.in?'in':!src.link.out?'out':'in';
   const shapeOf=(n,k)=>{if(k==='in'||k==='out')return n.g.ports[k].shape;const t=n.q.taps[+k.slice(1)];return t.shape==='round'||isPipe(n.p.type)?{d:t.d}:{w:t.w,h:t.h}};
   const seen=new Set(),order=[];
   (function walk(n,ent,up){seen.add(n);n.ent=ent;n.up=up;n.kids=[];n.terms=[];order.push(n);
@@ -2242,7 +2350,9 @@ function airCalc(){
     if(o.lvl==='warn'||o.lvl==='bad'||o.slow){const t=AIR_ONE.includes(n.p.type)?airSize(cfm,s,lim,rate):null;
       if(t&&shapeTxt(t)!==shapeTxt(s))o.fix=t}
     R.pc[n.i]=o});
-  R.none=list.filter(n=>!seen.has(n)).map(n=>n.i);
+  // the duct on the unit's other side (return while checking supply, or the other way) is connected, just not on this check
+  const other=new Set(),spread=n=>{if(other.has(n)||seen.has(n))return;other.add(n);Object.values(n.link).forEach(l=>spread(l.n))};list.filter(n=>n.unit).forEach(spread);
+  R.none=list.filter(n=>!seen.has(n)&&!other.has(n)).map(n=>n.i);
   if(R.none.length)R.msgs.push(`${R.none.length} duct piece${R.none.length>1?'s are':' is'} not connected to the unit's air, so ${R.none.length>1?'they show':'it shows'} plain.`);
   return R}
 function airStaticLine(R){const S=R.st;if(!S)return '';const top=S.path.slice().sort((a,b)=>b.loss-a.loss).slice(0,3).filter(e=>e.loss>0.002).map(e=>`${e.i+1}. ${job.pieces[e.i].label||T[job.pieces[e.i].type].name} ${e.what} ${e.loss.toFixed(3)}`).join(', ');
@@ -2364,7 +2474,7 @@ function newJob(){return {id:uid(),name:'',cust:'',site:'',tech:store.job?.tech|
 let job=null;try{job=cleanJob(store.job);job.id=store.job.id||job.id;job.sel=Math.min(store.job.sel||0,job.pieces.length-1)}catch(e){job=newJob()}
 store.job=job;
 const cur=()=>job.pieces[job.sel]||job.pieces[0];
-const pName=(p,i)=>p.label||`${i+1}. ${T[p.type].name}`;
+const pName=(p,i)=>p.label||`${i+1}. ${p.type==='unit'?uName(p):T[p.type].name}`;
 function pGauge(p){const d=T[p.type];if(d.frame)return '';if(p.gauge)return p.gauge;
   if(job.gauge&&job.gauge!=='auto')return job.gauge;const {q,bad}=readPiece(p);return bad.length||!d.gauge?'24 ga galv':d.gauge(q)}
 
@@ -2385,6 +2495,7 @@ function cleanPiece(x){
   if(x.at&&['x','y','z'].every(k=>isFinite(+x.at[k]))){p.at={x:+x.at.x,y:+x.at.y,z:+x.at.z,r:+x.at.r||0,top:x.at.top?1:0};
     const v3=a=>Array.isArray(a)&&a.length===3&&a.every(n=>isFinite(+n))&&Math.hypot(...a)>0.1?vnorm(a.map(Number)):null;if(v3(x.at.d)&&v3(x.at.u)){p.at.d=v3(x.at.d);p.at.u=v3(x.at.u)}
     const m=x.at.mate;if(m&&typeof m.h==='string'&&['in','out','tap'].includes(m.he)&&['in','out'].includes(m.oe))p.at.mate={h:m.h.slice(0,20),he:m.he,ti:Math.max(0,Math.round(+m.ti)||0),oe:m.oe,spin:((Math.round(+m.spin)||0)%4+4)%4}}
+  if(x.type==='unit'){p.mdl=(uFam(p).m.find(m=>m[0]===x.mdl)||uFam(p).m[0])[0];if(!p.at)p.at={x:0,y:0,z:0,r:0,top:0}}
   if(x.type==='custom'&&Array.isArray(x.legs))p.legs=x.legs.slice(0,30).map(l=>[+l[0]||0,+l[1]||0]);
   return p;
 }
@@ -2430,10 +2541,10 @@ function clashSamples(g,xf){const pts=[];
   (g.members||[]).forEach(mb=>{const L=vlen(vsub(mb.b,mb.a)),n=Math.max(1,Math.ceil(L/CL_STEP));for(let k=0;k<=n;k++)pts.push(xf(lerp(mb.a,mb.b,k/n)))});
   return pts}
 function clashJoints(g,xf){const J=[];if(g.ports){for(const k of ['in','out'])if(g.ports[k]){const sh=g.ports[k].shape||{};J.push({p:xf(g.ports[k].pos),r:sh.d?sh.d/2:Math.hypot(sh.w||0,sh.h||0)/2})}}
-  g.parts.forEach(s=>{if(s.name==='tap collar'){const c=s.t.reduce((a,v)=>vadd(a,vmul(v,1/s.t.length)),[0,0,0]),b=s.b.reduce((a,v)=>vadd(a,vmul(v,1/s.b.length)),[0,0,0]),r=Math.max(...s.t.map(v=>vlen(vsub(v,c))));J.push({p:xf(c),r},{p:xf(b),r})}});return J}
+  g.parts.forEach(s=>{if(s.name==='tap collar'){const c=s.t.reduce((a,v)=>vadd(a,vmul(v,1/s.t.length)),[0,0,0]),b=s.b.reduce((a,v)=>vadd(a,vmul(v,1/s.b.length)),[0,0,0]),r=Math.max(...s.t.map(v=>vlen(vsub(v,c))));J.push({p:xf(c),r},{p:xf(b),r})}});if(g.base)J.push({p:xf(g.base.c),r:Math.hypot(g.base.w,g.base.h)/2});return J}
 function clashCheck(){const P=[];job.pieces.forEach((p,i)=>{const xf=pickXf[i];if(!xf)return;const {q,bad}=readPiece(p);if(bad.length)return;const g=T[p.type].geom(q);
     const pts=clashSamples(g,xf);let mn=[1e9,1e9,1e9],mx=[-1e9,-1e9,-1e9];pts.forEach(v=>{for(let k=0;k<3;k++){mn[k]=Math.min(mn[k],v[k]);mx[k]=Math.max(mx[k],v[k])}});
-    P.push({i,p,pts,J:clashJoints(g,xf),mn,mx,sup:!!T[p.type].frame})});
+    P.push({i,p,pts,J:clashJoints(g,xf),mn,mx,sup:!!T[p.type].frame&&!isUnit(p)})});
   const key=(a,b,c)=>a+','+b+','+c,cell=v=>v.map(c=>Math.floor(c/CL_D)),out=[];
   for(let x=0;x<P.length;x++){const A=P[x];const H=new Map();A.pts.forEach(v=>{const c=cell(v),k=key(...c);(H.get(k)||H.set(k,[]).get(k)).push(v)});
     for(let y=x+1;y<P.length;y++){const B=P[y];if(B.mn.some((c,k)=>c>A.mx[k]+CL_D)||B.mx.some((c,k)=>c<A.mn[k]-CL_D))continue;
@@ -2443,6 +2554,8 @@ function clashCheck(){const P=[];job.pieces.forEach((p,i)=>{const xf=pickXf[i];i
         if(hit&&!shared.some(s=>vlen(vsub(v,s.p))<s.r)){n++;at=at||v}}
       if(n)out.push({a:A.i,b:B.i,n,at,sup:A.sup||B.sup})}}
   return out}
+// a piece shown by itself; a unit is turned so its front faces you
+const soloXf=(p,g)=>p.type==='unit'?v=>{const w=vadd(v,g.off);return [-w[1],w[0],w[2]]}:v=>vadd(v,g.off);
 function pieceGeom(p){
   const g=T[p.type].geom(p);
   const {mn,mx}=geomBox(g);g.off=[-(mn[0]+mx[0])/2,-(mn[1]+mx[1])/2,-mn[2]];g.size=vsub(mx,mn);
@@ -2457,10 +2570,11 @@ function runLayout(){
   job.pieces.forEach((p,i)=>{
     const {q,bad}=readPiece(p);if(bad.length){out.push(null);return}
     const g=T[p.type].geom(q);
-    if(!g.ports){side.push(i);out.push({g});return}
+    if(!g.ports){side.push(i);out.push(isUnit(p)&&p.at?{g,uxf:placeFns(p,g).xf}:{g});return}
     if(p.at&&p.at.mate){const m=p.at.mate,hi=job.pieces.findIndex(x=>x.id===m.h);
-      if(hi>=0&&hi<i&&out[hi]&&out[hi].xf){const J=hostPort(hi,m.he,m.ti,out[hi].xf);if(J){const S=solveJoint(p,J,m.oe,m.spin);Object.assign(p.at,{x:S.o[0],y:S.o[1],z:S.o[2],d:clean3(S.d),u:clean3(S.u)})}}
-      const jh=(()=>{const hi=job.pieces.findIndex(x=>x.id===m.h),xf=hi>=0&&hi<i&&out[hi]?out[hi].xf:pickXf[hi];return hi>=0&&xf?hostPort(hi,m.he,m.ti,xf):null})();
+      const hx=hi>=0&&hi<i&&out[hi]?out[hi].xf||out[hi].uxf:null;if(hx){const J=hostPort(hi,m.he,m.ti,hx);if(J){const S=solveJoint(p,J,m.oe,m.spin);Object.assign(p.at,{x:S.o[0],y:S.o[1],z:S.o[2],d:clean3(S.d),u:clean3(S.u)})}}
+      const jh=(()=>{const hi=job.pieces.findIndex(x=>x.id===m.h),xf=hi>=0&&hi<i&&out[hi]?out[hi].xf||out[hi].uxf:pickXf[hi];return hi>=0&&xf?hostPort(hi,m.he,m.ti,xf):null})();
+      if(jh&&jh.off)msgs.push({t:`${pName(p,i)} is on the unit's ${jh.off}, but the unit is set to bring the air in somewhere else. Pick the unit and change Return air comes in, or move this piece.`});
       if(jh){const S=solveJoint(p,jh,m.oe,m.spin);if(jointScore(S,jh)>0.07){const ours=Object.assign({},S.shape);if(ours.w&&m.spin%2)[ours.w,ours.h]=[ours.h,ours.w];
         msgs.push({t:`${pName(p,i)}: ${shapeTxt(S.shape)} does not match the ${shapeTxt(jh.shape)} it is mated to.`,fix:fixes.length});
         fixes.push(m.oe==='in'?{i,kind:'matein',up:Object.assign({},jh.shape),down:ours,m:Object.assign({},m)}:{i,kind:'mateout',up:ours,down:Object.assign({},jh.shape),m:Object.assign({},m)})}}}
@@ -2518,6 +2632,7 @@ function mats(){if(MAT.m)return MAT;
   const sm=(c,m,r,x)=>new THREE.MeshStandardMaterial(Object.assign({color:c,metalness:m,roughness:r,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:1,polygonOffsetUnits:1},x||{}));
   MAT.m=sm(0xc4c9c6,.55,.45);MAT.sel=sm(0xffb27a,.35,.5);MAT.steel=sm(0x6f7780,.6,.45);MAT.steelSel=sm(0xff8a3d,.4,.5);
   MAT.ghost=sm(0x9fb4c8,.1,.8,{transparent:true,opacity:.25,depthWrite:false});MAT.collar=sm(0xd8dcda,.5,.45);MAT.hole=sm(0x15191c,0,1,{polygonOffsetFactor:-4,polygonOffsetUnits:-4});
+  MAT.unit=sm(0x8fa3b0,.15,.6);MAT.unitDoor=sm(0xaebcc6,.15,.55);MAT.unitDark=sm(0x39434b,.2,.7);
   MAT.ok=sm(0x5cc98a,.25,.55);MAT.warn=sm(0xf2b33d,.25,.55);MAT.bad=sm(0xe5484d,.25,.55);
   MAT.e=new THREE.LineBasicMaterial({color:0x2b3a33});MAT.soft=new THREE.LineBasicMaterial({color:0x7d8a84});return MAT}
 function stockShape(s){const S=STOCK[s],a=S.a,b=S.b,t=S.t||.1,sh=new THREE.Shape();
@@ -2530,6 +2645,10 @@ function stockShape(s){const S=STOCK[s],a=S.a,b=S.b,t=S.t||.1,sh=new THREE.Shape
   const l=a*0.25;P([[-a/2,-b/2],[a/2,-b/2],[a/2,-b/2+t],[-a/2+t,-b/2+t],[-a/2+t,b/2-t],[-a/2+t+l,b/2-t],[-a/2+t+l,b/2-2*t],[-a/2+l+2*t,b/2-2*t],[-a/2+l+2*t,b/2],[-a/2,b/2]]);
   return sh; // strut: C with lips
 }
+// the maker's name on the door, as plain text
+function decalMat(txt){const k='d_'+txt;if(MAT[k])return MAT[k];const c=document.createElement('canvas');c.width=512;c.height=112;const x=c.getContext('2d');
+  x.fillStyle='#fff';x.fillRect(0,0,512,112);x.fillStyle='#1d2a33';x.textAlign='center';x.textBaseline='middle';let f=84;do{x.font=`700 ${f}px Arial, sans-serif`;f-=4}while(x.measureText(txt).width>480&&f>20);x.fillText(txt,256,60);
+  return MAT[k]=new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(c),side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-4})}
 function addPiece(g,geo,xf,hl,pi,tint){
   const M=mats(),mat=hl?M.sel:tint&&M[tint]||M.m;
   for(const s of geo.parts){
@@ -2541,7 +2660,7 @@ function addPiece(g,geo,xf,hl,pi,tint){
       if(isEnd||(s.creases&&s.creases.has(i)&&!s.soft)||isSeam)lines.push(P(s.b[i]),P(s.t[i]));
       else if(s.creases&&s.creases.has(i))soft.push(P(s.b[i]),P(s.t[i]))}
     const gg=new THREE.BufferGeometry().setFromPoints(pos);gg.computeVertexNormals();
-    const me=new THREE.Mesh(gg,s.ghost?M.ghost:s.name==='tap collar'&&!hl?M.collar:mat);me.userData={ghost:!!s.ghost,pi,tap:s.name==='tap collar'?s.tap:null};g.add(me);
+    const me=new THREE.Mesh(gg,s.ghost?M.ghost:s.name==='tap collar'&&!hl?M.collar:!hl&&s.col?M[s.col]:mat);me.userData={ghost:!!s.ghost,pi,tap:s.name==='tap collar'?s.tap:null};g.add(me);
     if(!s.ghost)g.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(lines),M.e));
     if(s.name==='tap collar'){ // dark opening so the hole reads as a hole, even with no collar
       const c=s.b.reduce((a,v)=>vadd(a,vmul(v,1/n)),[0,0,0]);let nv=vnorm(s.t.reduce((a,v,i)=>vadd(a,vsub(v,s.b[i])),[0,0,0]));
@@ -2550,6 +2669,8 @@ function addPiece(g,geo,xf,hl,pi,tint){
       const hg=new THREE.BufferGeometry().setFromPoints(hp);hg.computeVertexNormals();const hm=new THREE.Mesh(hg,M.hole);hm.userData={pi,tap:s.tap,hole:1};g.add(hm)}
     if(soft.length)g.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(soft),M.soft));
   }
+  for(const d of geo.decals||[]){const h=d.w*112/512/2,w=d.w/2,q=(a,b)=>V(xf(vadd(d.c,vadd(vmul(d.r,a*w),vmul(d.u,b*h))))),gg=new THREE.BufferGeometry().setFromPoints([q(-1,-1),q(1,-1),q(1,1),q(-1,-1),q(1,1),q(-1,1)]);
+    gg.setAttribute('uv',new THREE.Float32BufferAttribute([0,0,1,0,1,1,0,0,1,1,0,1],2));const me=new THREE.Mesh(gg,decalMat(d.txt));me.userData={ghost:true};g.add(me)}
   for(const pl of geo.plates){
     const sh=new THREE.Shape(pl.outline.map(([x,y])=>new THREE.Vector2(x,y)));
     pl.holes.forEach(h=>sh.holes.push(new THREE.Path(h.map(([x,y])=>new THREE.Vector2(x,y)))));
@@ -2577,7 +2698,7 @@ let runMsgs=[],runFixes=[],pickInv={},pickXf={},airNow={on:false,pc:{},terms:[],
 // orientation: at.d (part's own X) and at.u (part's own up); older jobs only have at.r, a turn about vertical
 const frameOfAt=a=>{if(a.d&&a.u)return {d:a.d,u:a.u};const r=(+a.r||0)*D2R;return {d:[Math.cos(r),Math.sin(r),0],u:[0,0,1]}};
 const clean3=v=>v.map(x=>Math.abs(x)<1e-9?0:Math.round(x*1e9)/1e9);
-const sideAnchor=(p,g)=>{const b=geomBox(g);return p.type==='hanger'?[0,0,0]:[(b.mn[0]+b.mx[0])/2,(b.mn[1]+b.mx[1])/2,p.at&&p.at.top?b.mx[2]:b.mn[2]]};
+const sideAnchor=(p,g)=>{if(g.anc)return g.anc;const b=geomBox(g);return p.type==='hanger'?[0,0,0]:[(b.mn[0]+b.mx[0])/2,(b.mn[1]+b.mx[1])/2,p.at&&p.at.top?b.mx[2]:b.mn[2]]};
 function placeFns(p,g){const a=p.at,anc=sideAnchor(p,g),o=[a.x,a.y,a.z],{d,u}=frameOfAt(a),l=vcross(u,d);
   return {xf:v=>{const r=vsub(v,anc);return vadd(o,vadd(vadd(vmul(d,r[0]),vmul(l,r[1])),vmul(u,r[2])))},xfi:v=>{const r=vsub(v,o);return vadd(anc,[vdot(r,d),vdot(r,l),vdot(r,u)])}}}
 const isSide=p=>!RUN_TYPES.includes(p.type);
@@ -2597,7 +2718,7 @@ function build(runOnly){
       const b=geomBox(g,f.xf);tag(`${i+1}`+(p.qty>1?` ×${p.qty}`:''),V([(b.mn[0]+b.mx[0])/2,(b.mn[1]+b.mx[1])/2,b.mx[2]+2]),1)});
     if(!runOnly)loose.forEach(i=>{const g=out[i].g,b=geomBox(g),w=b.mx[0]-b.mn[0];const off=[x-b.mn[0],y-b.mx[1],z0-b.mn[2]];
       addPiece(three.group,g,v=>vadd(v,off),i===job.sel,i);pickInv[i]=v=>vsub(v,off);pickXf[i]=v=>vadd(v,off);tag(`${i+1}`+(job.pieces[i].qty>1?` ×${job.pieces[i].qty}`:''),V([x+w/2,y-(b.mx[1]-b.mn[1])-3,z0]),1);x+=w+8});
-  }else{const {q,bad}=readPiece(cur());if(bad.length)return;const g=pieceGeom(q),xf=v=>vadd(v,g.off);addPiece(three.group,g,xf,false,job.sel);pickInv[job.sel]=v=>vsub(v,g.off);
+  }else{const {q,bad}=readPiece(cur());if(bad.length)return;const g=pieceGeom(q),xf=soloXf(q,g);addPiece(three.group,g,xf,false,job.sel);pickInv[job.sel]=v=>vsub(v,g.off);
     g.tags.forEach(([t,v])=>tag(t,V(xf(v))))}
 }
 // green snap dots: open duct ends and hole collars you can mate the picked piece to
@@ -2606,7 +2727,8 @@ function addSnapDots(out){
   const mat=new THREE.MeshBasicMaterial({color:0x22c55e,depthTest:false,transparent:true,opacity:.9}),geo=new THREE.SphereGeometry(1,20,14);
   const dot=(o,rad,ud)=>{const m=new THREE.Mesh(geo,mat);m.position.copy(V(o));m.scale.setScalar(rad);m.renderOrder=10;m.userData=Object.assign({dot:1},ud);three.group.add(m)};
   ends.forEach(e=>{if(e.i===job.sel)return;if(ends.some(f=>f!==e&&f.i!==e.i&&dist(f.o,e.o)<0.3))return;dot(e.o,e.rad,{pi:e.i})});
-  out.forEach((r,i)=>{if(!r||!r.xf||i===job.sel)return;r.g.parts.forEach(s=>{if(s.name!=='tap collar')return;const c=s.t.reduce((a,v)=>vadd(a,vmul(v,1/s.t.length)),[0,0,0]);dot(r.xf(c),1.5,{pi:i,tap:s.tap})})});
+  out.forEach((r,i)=>{const xf=r&&(r.xf||r.uxf);if(!xf||i===job.sel)return;const u=r.uxf?job.pieces[i]:null,base=cur().type==='fbase';if(u&&base){if(u.pos==='up'&&!uRtu(u)&&!onUnit(u,9))dot(xf(r.g.base.c),2.6,{pi:i,tap:9});return}
+    r.g.parts.forEach(s=>{if(s.name!=='tap collar'||u&&onUnit(u,s.tap))return;const c=s.t.reduce((a,v)=>vadd(a,vmul(v,1/s.t.length)),[0,0,0]);dot(xf(c),u?2.6:1.5,{pi:i,tap:s.tap})})});
 }
 function placeTags(){
   if(!three)return;const w=three.el.clientWidth,h=three.el.clientHeight;
@@ -2627,7 +2749,7 @@ function snapshots(list){
     if(key&&cache[key]){out.push(cache[key]);continue}
     clearGroup();
     if(p==='run'){showAll=true;build(true);three.tags.forEach(t=>t.el.remove());three.tags=[]}
-    else{const {q,bad}=readPiece(p);if(!bad.length){const g=pieceGeom(q);addPiece(three.group,g,v=>vadd(v,g.off),false)}}
+    else{const {q,bad}=readPiece(p);if(!bad.length){const g=pieceGeom(q);addPiece(three.group,g,soloXf(q,g),false)}}
     ren.setSize(W,H,false);cam.aspect=W/H;cam.updateProjectionMatrix();setView(p!=='run'&&p.type==='plate'?'top':'iso');ren.render(three.scene,cam);
     const url=ren.domElement.toDataURL('image/png');if(key)cache[key]=url;out.push(url)}
   three.grid.visible=true;ren.setPixelRatio(Math.min(devicePixelRatio,2));showAll=keep[4];cam.position.copy(keep[0]);cam.aspect=keep[1];if(keep[2]){three.ctl.target.copy(keep[2]);cam.lookAt(keep[2])}userMoved=keep[3];
@@ -2669,7 +2791,7 @@ function onPick(hit){
   const u=hit.object.userData,pi=u.pi,inv=pickInv[pi];if(pi==null||!job.pieces[pi])return;
   const pt=inv?inv(toModel(hit.point)):null;
   if(holeMode&&pt){addHoleAt(pi,pt);return}
-  if(u.tap!=null){if(job.sel!==pi)selectKeep(pi);openPop(pi,'tap',u.tap);return}
+  if(u.tap!=null&&!isUnit(job.pieces[pi])){if(job.sel!==pi)selectKeep(pi);openPop(pi,'tap',u.tap);return}
   const p=job.pieces[pi];
   if(p.type==='plate'&&pt){const i=(p.cuts||[]).findIndex(c=>Math.hypot(c.x-pt[0],c.y-pt[1])<=Math.max(c.d||0,c.w||0,c.h||0)/2+0.75);if(i>=0){if(job.sel!==pi)selectKeep(pi);openPop(pi,'cut',i);return}}
   closePop();if(job.sel!==pi)selectKeep(pi);
@@ -2697,6 +2819,8 @@ function placeAt(P,nrm,hostPi,tapIx){
   const dirAt=l=>{const xf=pickXf[hostPi];const d=vsub(xf(vadd(l,[1,0,0])),xf(l));return Math.abs(d[2])>0.7?null:Math.round(Math.atan2(d[1],d[0])/D2R)};
   if(!isSide(p)){ // a duct piece starts its own run (a branch, or a second line of duct)
     if(hostPi===job.sel)return;
+    if(isUnit(host)&&pickXf[hostPi]){const L=unitOpens(host).filter(o=>p.type==='fbase'?o.base&&host.pos==='up'&&!uRtu(host):o.on),k=tapIx!=null&&L.some(o=>o.k===tapIx)?tapIx:L.map(o=>[o.k,dist(pickXf[hostPi](o.c),P)]).sort((a,b)=>a[1]-b[1]).map(x=>x[0])[0];
+      if(k==null)say('A filter base only goes under a furnace or air handler that stands upright.');else mateTo(p,hostPi,'tap',k);return}
     const g0=T[p.type].geom(readPiece(p).q),sh=g0.ports.in.shape,half=sh.d?sh.d/2:sh.h/2;
     if(host&&tapIx!=null&&pickXf[hostPi]&&hostPort(hostPi,'tap',tapIx,pickXf[hostPi])){mateTo(p,hostPi,'tap',tapIx);return}
     if(host&&!isSide(host)&&tapIx==null&&mateEnd(p,host,hostPi,P))return;
@@ -2704,6 +2828,9 @@ function placeAt(P,nrm,hostPi,tapIx){
     const up=T[p.type].upright,o=up?P:vadd(P,vmul(nrm,half));pushUndo();p.at={x:s16(o[0]),y:s16(o[1]),z:s16(o[2]),r,top:0};
     if(up){p.at.d=[0,0,1];p.at.u=[-Math.cos(r*D2R),-Math.sin(r*D2R),0].map(v=>Math.round(v*1e9)/1e9)}
     setMoveMode(false);renderEditor();update();say('This piece now starts its own run. The pieces after it follow it.');return}
+  if(isUnit(p)&&host&&!isSide(host)&&!mateHost(host)&&(host.at||prevRun(hostPi)<0)){const l=pickInv[hostPi](P),g=T[host.type].geom(readPiece(host).q);
+    if(dist(l,g.ports.in.pos)<dist(l,g.ports.out.pos)){pushUndo();const i=job.sel;if(i>hostPi){job.pieces.splice(i,1);job.pieces.unshift(p);const x=pickXf;pickXf={};Object.keys(x).forEach(k=>{if(+k!==i)pickXf[+k<i?+k+1:+k]=x[k]});job.sel=0;hostPi++}
+      if(unitHook(p,hostPi)){setMoveMode(false);renderEditor();update();resolveJoints();say(`The unit is on ${pName(host,hostPi)} now.`);return}undoStack.pop()}}
   if(p.type==='hanger'){
     if(!host||!['rect','pipe','wye'].includes(host.type)||!pickXf[hostPi]){say('Tap a straight duct or round pipe to hang it on.');return}
     const {q}=readPiece(host),l=pickInv[hostPi](P),hh=host.type==='rect'?q.H/2:q.D/2,ang=dirAt([l[0],0,0]);
@@ -2800,7 +2927,10 @@ function mateEnd(p,host,hostPi,P){
   const l=pickInv[hostPi](P),sz=s=>s.d||Math.max(s.w,s.h),dIn=dist(l,hg.ports.in.pos),dOut=dist(l,hg.ports.out.pos),he=dOut<=dIn?'out':'in',pt=hg.ports[he];
   if(Math.min(dIn,dOut)>sz(pt.shape)*0.6+3)return false;mateTo(p,hostPi,he);return true}
 // ---------- joints: at.mate={h:host id, he:'in'|'out'|'tap', ti, oe: our end 'in'|'out', spin:0-3} ----------
-function hostPort(hi,he,ti,xf){const host=job.pieces[hi];if(!host||!xf)return null;const hg=T[host.type].geom(readPiece(host).q);
+function hostPort(hi,he,ti,xf){const host=job.pieces[hi];if(!host||!xf)return null;
+  if(isUnit(host)){const R=readPiece(host);if(R.bad.length)return null;const o=he==='tap'&&unitOpens(host).find(x=>x.k===ti);if(!o)return null;
+    const P=xf(o.c),n=vnorm(vsub(xf(vadd(o.c,o.n)),P)),u=vnorm(vsub(xf(vadd(o.c,o.u)),P));return {o:P,d:o.base?vmul(n,-1):n,u,shape:{w:o.w,h:o.h},flow:'out',unit:1,off:o.on||o.base?'':U_OPEN[o.k]}}
+  const hg=T[host.type].geom(readPiece(host).q);
   if(he==='tap'){const c=hg.parts.find(s=>s.name==='tap collar'&&s.tap===ti),tp=(host.taps||[])[ti];if(!c||!tp)return null;const avg=a=>a.reduce((m,v)=>vadd(m,vmul(v,1/a.length)),[0,0,0]),cb=avg(c.b),ct=avg(c.t),o=xf(ct),d=vnorm(vsub(o,xf(cb)));
     let u=vnorm(vsub(xf(vadd(cb,[1,0,0])),xf(cb)));u=vnorm(vsub(u,vmul(d,vdot(u,d))));return {o,d,u,shape:tp.shape==='rect'&&!isPipe(host.type)?{w:tp.h,h:tp.w}:{d:tp.d},flow:'out'}}
   if(!hg.ports)return null;const pt=hg.ports[he],o=xf(pt.pos);return {o,d:vnorm(vsub(xf(vadd(pt.pos,pt.dir)),o)),u:vnorm(vsub(xf(vadd(pt.pos,pt.up)),o)),shape:pt.shape,flow:he}}
@@ -2816,12 +2946,12 @@ function setJoint(p,m,J){const S=solveJoint(p,J,m.oe,m.spin);p.at={x:s16(S.o[0])
 // pick the end and spin that make the openings line up; size the piece to match when it can
 function bestJoint(p,m,J,anyEnd){let best=null;for(const oe of anyEnd?[m.oe,m.oe==='in'?'out':'in']:[m.oe])for(let sp=0;sp<4;sp++){const S=solveJoint(p,J,oe,sp),sc=jointScore(S,J)+(oe===m.oe?0:0.01)+sp*0.0001+(1-S.u[2])*0.002;if(!best||sc<best.sc)best={oe,sp,sc}}m.oe=best.oe;m.spin=best.sp;return best.sc}
 function uprightSpin(p,m,J){let b=0,bv=-1;for(let sp=0;sp<4;sp++){const v=solveJoint(p,J,m.oe,sp).u[2]-sp*1e-4;if(v>bv){bv=v;b=sp}}return b}
-function fitJoint(p,m,J){if(m.oe!=='in'||!T[p.type].inherit)return;const s=Object.assign({},J.shape);if(s.w&&m.spin%2)[s.w,s.h]=[s.h,s.w];T[p.type].inherit(p,s)}
+function fitJoint(p,m,J){if(J.unit&&m.oe==='in'&&sizeToUnit(p,J.shape,m.spin))return;if(m.oe!=='in'||!T[p.type].inherit)return;const s=Object.assign({},J.shape);if(s.w&&m.spin%2)[s.w,s.h]=[s.h,s.w];T[p.type].inherit(p,s)}
 function mateTo(p,hi,he,ti){const host=job.pieces[hi],J=hostPort(hi,he,ti,pickXf[hi]);if(!J)return;pushUndo();
   const m={h:host.id,he,ti:ti||0,oe:T[p.type].noOut||he!=='in'?'in':'out',spin:0};if(bestJoint(p,m,J,false)>0.07){m.spin=uprightSpin(p,m,J);fitJoint(p,m,J)}setJoint(p,m,J);
   setMoveMode(false);renderEditor();update();openRot();
   const off=jointScore(solveJoint(p,J,m.oe,m.spin),J)>0.07;
-  say((he==='tap'?`Branched off tap ${(ti||0)+1} on ${pName(host,hi)}.`:`Mated to the ${he==='out'?'outlet':'inlet'} of ${pName(host,hi)}.`)+(off?' Sizes differ: see the standard fix under the part.':' Spin or flip it if it faces wrong.'))}
+  say((isUnit(host)?`On the unit's ${U_OPEN[ti||0]}.`:he==='tap'?`Branched off tap ${(ti||0)+1} on ${pName(host,hi)}.`:`Mated to the ${he==='out'?'outlet':'inlet'} of ${pName(host,hi)}.`)+(off?' Sizes differ: see the standard fix under the part.':' Spin or flip it if it faces wrong.'))}
 function jointAction(kind){const p=cur(),i=job.sel,jh=jointHost(p);
   if(!jh){if(kind!=='align')return;if(isSide(p)||p.at){say('Mate it to a duct end or hole first.');return}const k=prevRun(i);if(k<0){say('This is the first piece. Nothing to line up with yet.');return}
     const pq=job.pieces[k],pg=T[pq.type].geom(readPiece(pq).q),vert=t=>t==='90'||t==='270',so=Object.assign({},pg.ports.out.shape);if(vert(pq.turn)&&so.w)[so.w,so.h]=[so.h,so.w];if(vert(p.turn)&&so.w)[so.w,so.h]=[so.h,so.w];
@@ -2855,7 +2985,7 @@ function renderPlace(){
   $('placeBox').innerHTML=`<label>Place in the assembly</label>`+(a?
     `<div class="row">${inp('at_x',A('x'),'Along (X)',a.x,'text')}${inp('at_y',A('y'),'Across (Y)',a.y,'text')}</div>
      <div class="row">${inp('at_z',A('z'),'Height (Z)',a.z,'text')}<div></div></div>
-     <div class="btns"><button id="atMove" class="pri">Move / mate</button><button id="atRot">Rotate / align</button><button id="atClear">${isSide(p)?'Set aside':'Join to the piece before'}</button></div>`
+     <div class="btns"><button id="atMove" class="pri">Move / mate</button><button id="atRot">Rotate / align</button>${isUnit(p)?'':`<button id="atClear">${isSide(p)?'Set aside':'Join to the piece before'}</button>`}</div>`
    :`<p class="hint">Sits off to the side for now. Tap <b>Move / mate</b>, then tap where it goes${p.type==='hanger'?' on the duct':''}.</p><div class="btns"><button id="atMove" class="pri">Move / mate</button><button id="atRot">Rotate / align</button></div>`)}
 function addHoleAt(pi,pt){
   const p=job.pieces[pi];
@@ -2912,18 +3042,77 @@ function capEnd(i,k){const host=job.pieces[i];if(!host)return;
 const capHtml=i=>{const e=openEnds(i);if(!e.length)return '';const p=job.pieces[i];
   return `<label>Open ${e.length>1?'ends':'end'}</label><p class="hint">${e.length>1?'Both ends are open.':`The ${e[0]==='out'?'outlet':'inlet'} is open.`} If the duct stops here, close it with an end cap sized to match.</p><div class="btns">${e.map(k=>`<button class="pri" data-capend="${k}">Cap the ${k==='out'?'outlet':'inlet'}</button>`).join('')}</div>`};
 // a plenum goes on the unit, first in the list, and the first run hooks onto its takeoff
-function addPlenum(){pushUndo();const p=newPiece('plenum');p.at={x:0,y:0,z:0,r:0,top:0,d:[0,0,1],u:[-1,0,0]};
+function addPlenum(){pushUndo();showRun();const F=freeOpen(k=>k===0)||freeOpen(k=>k>0),ret=!!F&&F.o.k>0,p=newPiece('plenum');p.at={x:0,y:0,z:0,r:0,top:0,d:[0,0,1],u:[-1,0,0]};
+  if(F){p.W=F.o.w;p.H=F.o.h;if(ret)p.kind='return'}
   const k=job.pieces.findIndex(x=>RUN_TYPES.includes(x.type)),r0=k>=0?job.pieces[k]:null;
-  const hook=r0&&!(r0.at&&r0.at.mate)&&!['plenum','cap'].includes(r0.type)&&!readPiece(r0).bad.length;
-  if(hook){const g=T[r0.type].geom(readPiece(r0).q),s=Object.assign({},g.ports.in.shape),t=p.taps[0];if(s.w&&(r0.turn==='90'||r0.turn==='270'))[s.w,s.h]=[s.h,s.w];
+  const hook=!ret&&r0&&!(r0.at&&r0.at.mate)&&!['plenum','cap','fbase','rabox'].includes(r0.type)&&!readPiece(r0).bad.length,t=p.taps[0];
+  if(hook){const g=T[r0.type].geom(readPiece(r0).q),s=Object.assign({},g.ports.in.shape);if(s.w&&(r0.turn==='90'||r0.turn==='270'))[s.w,s.h]=[s.h,s.w];
     if(s.d){t.shape='round';t.d=s.d}else{t.shape='rect';t.w=s.h;t.h=s.w}
-    const across=s.d||s.w,along=s.d||s.h;if(across>p.W-2)p.W=Math.ceil(across+4);p.L=Math.max(24,Math.ceil(along+8));t.at=p.L-along/2-2;
+    const across=s.d||s.w,along=s.d||s.h;if(!F&&across>p.W-2)p.W=Math.ceil(across+4);p.L=Math.max(24,Math.ceil(along+8));t.at=p.L-along/2-2;
     if(job.air&&job.air.src===r0.id)job.air.src='';
     r0.at={x:0,y:0,z:0,r:0,top:0,mate:{h:p.id,he:'tap',ti:0,oe:'in',spin:0}}}
-  else if(job.pieces.length){const xs=Object.values(pickXf).length?job.pieces.map((q,i)=>pickXf[i]?pickXf[i]([0,0,0])[0]:0):[0];p.at.x=Math.min(...xs)-p.W-24}
-  job.pieces.unshift(p);$('addDlg').close();job.sel=0;renderEditor();update();
-  if(hook){const J=pickXf[0]?hostPort(0,'tap',0,pickXf[0]):null;if(J){const m=r0.at.mate;bestJoint(r0,m,J,false);setJoint(r0,m,J)}renderEditor();update();resolveJoints()}
-  say(hook?`Plenum added on the unit, with ${pName(r0,k+1)} hooked to its takeoff. Set the unit's opening size. Undo if you did not want that.`:'Plenum added. Set the unit opening size, then add the trunk.')}
+  else if(!F&&job.pieces.length){const xs=Object.values(pickXf).length?job.pieces.map((q,i)=>pickXf[i]?pickXf[i]([0,0,0])[0]:0):[0];p.at.x=Math.min(...xs)-p.W-24}
+  if(F){ // the opening sets the plenum size, so the takeoff goes on a side wide enough for it (a side first: it keeps the trunk clear of the door)
+    const need=(t.shape==='round'?t.d:t.h)+2,flat=F.u.pos==='left'||F.u.pos==='right';t.face=F.o.k>1?'top':flat?(need<=p.W?'bottom':'left'):need<=p.H?'right':need<=p.W?'bottom':p.H>=p.W?'right':'bottom';
+    const most=(t.face==='right'||t.face==='left'?p.H:p.W)-2;if(t.shape==='round')t.d=Math.min(t.d,Math.floor(most));else t.h=Math.min(t.h,Math.floor(most));
+    p.at.mate={h:F.u.id,he:'tap',ti:F.o.k,oe:'in',spin:0}}
+  const at=F?job.pieces.indexOf(F.u)+1:0;job.pieces.splice(at,0,p);$('addDlg').close();job.sel=at;renderEditor();update();
+  if(hook){const J=pickXf[at]?hostPort(at,'tap',0,pickXf[at]):null;if(J){const m=r0.at.mate;bestJoint(r0,m,J,false);setJoint(r0,m,J)}renderEditor();update();resolveJoints()}
+  say(F?`${ret?'Return':'Supply'} plenum added on the unit, sized to its ${U_OPEN[F.o.k]} (${uText(F.u,F.o)}).${hook?` ${pName(r0,job.pieces.indexOf(r0))} is hooked to its takeoff.`:''}`:hook?`Plenum added on the unit, with ${pName(r0,k+1)} hooked to its takeoff. Set the unit's opening size. Undo if you did not want that.`:'Plenum added. Set the unit opening size, then add the trunk.')}
+// ---------- putting a unit in the job ----------
+const isUnit=p=>!!p&&p.type==='unit',madeHere=p=>!isUnit(p); // madeHere: TDS builds it, so it is quoted, cut and tracked
+const mateHost=p=>{const m=p.at&&p.at.mate;return m?job.pieces.find(x=>x.id===m.h)||null:null};
+const onUnit=(u,k)=>job.pieces.find(p=>p.at&&p.at.mate&&p.at.mate.h===u.id&&p.at.mate.he==='tap'&&p.at.mate.ti===k)||null;
+// the unit to build on: the picked one if it has that opening free, else the first that does
+function freeOpen(ks){const L=[cur(),...job.pieces].filter(isUnit);for(const u of L){if(readPiece(u).bad.length)continue;const o=unitOpens(u).find(o=>o.on&&ks(o.k)&&!onUnit(u,o.k));if(o)return {u,o}}return null}
+const showRun=()=>{if(showAll)return;showAll=true;store.view='run';$('allBtn').setAttribute('aria-pressed',true);update()};
+// a plenum or filter base on a unit takes the unit's size
+function sizeToUnit(p,shape,spin){let {w,h}=shape;if(spin%2)[w,h]=[h,w];if(p.type==='plenum'||p.type==='fbase'){p.W=w;p.H=h;return true}return false}
+// fill in the airflow from the unit's nameplate size, unless the tech typed their own unit
+function airFromUnit(p,was){const c=uCfm(p),A=job.air;if(!c||(airOn()&&!(was&&A.unit===was)))return '';
+  if(!airOn()&&uRtu(p))A.sys='com';A.cfm=c;A.tons=TONS.includes(String(uTons(p)))?String(uTons(p)):'';A.unit=uName(p);return `${c} CFM`}
+// slide a unit under (or behind, or over) a duct piece that is already there, so the duct stays put
+function unitHook(u,hi){const h=job.pieces[hi],xf=pickXf[hi];if(!h||!xf||mateHost(h)||readPiece(h).bad.length)return false;
+  const pt=T[h.type].geom(readPiece(h).q).ports.in,o=xf(pt.pos),d=vnorm(vsub(xf(vadd(pt.pos,pt.dir)),o)),up=vnorm(vsub(xf(vadd(pt.pos,pt.up)),o)),flat=Math.abs(d[2])<0.1;
+  if(!flat&&Math.abs(d[2])<0.99)return false;const was=[u.pos,u.air,u.at];
+  if(uRtu(u)){if(d[2]>0.5)return false;u.air=flat?'side':'down'}else u.pos=flat?'left':d[2]>0?'up':'down';
+  const port0=()=>hostPort(job.pieces.indexOf(u),'tap',0,placeFns(u,T.unit.geom(readPiece(u).q)).xf);
+  u.at={x:0,y:0,z:0,r:0,top:0,d:[1,0,0],u:[0,0,1]};let J=port0();if(!J){[u.pos,u.air,u.at]=was;return false}
+  const a=flat?J.d:J.u,b=flat?d:up,th=Math.atan2(b[1],b[0])-Math.atan2(a[1],a[0]);
+  u.at.d=clean3([Math.cos(th),Math.sin(th),0]);u.at.r=Math.round(th/D2R);J=port0();
+  u.at.x=s16(o[0]-J.o[0]);u.at.y=s16(o[1]-J.o[1]);u.at.z=s16(o[2]-J.o[2]);J=port0();
+  // keep the duct turned the way it is; size a plenum to the unit unless a run already hangs off its takeoffs (that would shift the run)
+  let sp=0,best=-9;for(let s=0;s<4;s++){const v=vdot(vrot(J.u,J.d,s*Math.PI/2),up);if(v>best){best=v;sp=s}}
+  if(h.type==='plenum'&&!job.pieces.some(x=>mateHost(x)===h)){const t=Object.assign({},h);sizeToUnit(t,J.shape,sp);const n=x=>T.plenum.geom(readPiece(x).q).warn.length;if(n(t)<=n(h)){h.W=t.W;h.H=t.H}}
+  setJoint(h,{h:u.id,he:'tap',ti:0,oe:'in',spin:sp},J);return true}
+function addUnit(fam){pushUndo();closePop();$('addDlg').close();if(moveMode)setMoveMode(false);showRun();
+  const u=newPiece('unit');u.fam=UNITS[fam]?fam:'s9v2';u.mdl=uFam(u).m[0][0];
+  // beside what is there, front toward you
+  const B={mn:[1e9,1e9,1e9],mx:[-1e9,-1e9,-1e9]};job.pieces.forEach((p,i)=>{const {q,bad}=readPiece(p);if(bad.length||!pickXf[i])return;const b=geomBox(T[p.type].geom(q),pickXf[i]);for(let k=0;k<3;k++){B.mn[k]=Math.min(B.mn[k],b.mn[k]);B.mx[k]=Math.max(B.mx[k],b.mx[k])}});
+  const wide=unitBox(readPiece(u).q).W;u.at={x:B.mn[0]<1e8?s16(B.mn[0]-24-wide/2):0,y:0,z:0,r:90,top:0,d:[0,1,0],u:[0,0,1]};
+  job.pieces.unshift(u);const xf0=pickXf;pickXf={};Object.keys(xf0).forEach(k=>{pickXf[+k+1]=xf0[k]});
+  const hi=job.pieces.findIndex((p,i)=>i&&pickXf[i]&&!mateHost(p)&&!(p.at&&p.at.mate)&&(uRtu(u)?RUN_TYPES.includes(p.type)&&!['cap','fbase','rabox'].includes(p.type)&&(p.at||prevRun(i)<0)&&(()=>{const f=pickXf[i],d=T[p.type].geom(readPiece(p).q).ports.in.dir;return vsub(f(d),f([0,0,0]))[2]<-0.99})():p.type==='plenum'&&p.kind!=='return'));
+  let hooked=hi>0&&unitHook(u,hi),only=false;
+  // a rooftop unit with one loose piece of duct: that piece is the drop. A run that was never placed keeps its spot
+  const r0=job.pieces.find(p=>RUN_TYPES.includes(p.type));
+  if(!hooked&&r0&&!r0.at){if(uRtu(u)&&job.pieces.length===2&&!['cap','fbase','rabox','plenum'].includes(r0.type)){const blank=newPiece('rect');blank.id=r0.id;pickXf[0]=placeFns(u,T.unit.geom(readPiece(u).q)).xf;const J=hostPort(0,'tap',0,pickXf[0]),m={h:u.id,he:'tap',ti:0,oe:'in',spin:0};
+      if(JSON.stringify(blank)===JSON.stringify(r0)){T.rect.inherit(r0,J.shape);r0.ends=stdEnds(r0)}bestJoint(r0,m,J,false);setJoint(r0,m,J);hooked=only=true}
+    else r0.at={x:0,y:0,z:0,r:0,top:0}}
+  const air=airFromUnit(u);job.sel=0;forceFit=true;renderEditor();update();if(hooked)resolveJoints();phTab('edit');
+  say(`${uFam(u).n} added${only?', with your duct on its supply':hooked?` on ${pName(job.pieces[hi],hi)}`:''}. Pick the model under Edit part.${air?` Airflow set to ${air}.`:''}${hooked?'':uRtu(u)?' Then add duct and it snaps on.':' Then add a plenum and it snaps on.'}`)}
+// changing the unit resizes the plenum and filter base on it, and the airflow that came from it
+let uFit=null; // pieces that fitted before a size box was cleared
+function unitChange(u,k,v){const was=uName(u),old=readPiece(u).bad.length?uFit:null,fit=old||new Set(),ui=job.pieces.indexOf(u);if(!old)job.pieces.forEach(p=>{if(mateHost(p)!==u)return;const m=p.at.mate,J=hostPort(ui,'tap',m.ti,pickXf[ui]);if(J&&jointScore(solveJoint(p,J,m.oe,m.spin),J)<=0.07)fit.add(p)});uFit=fit;u[k]=v;if(k==='fam')u.mdl=uFam(u).m[0][0];
+  const {q,bad}=readPiece(u),O=bad.length?[]:unitBox(q).O;
+  // return duct moves to wherever the return is now
+  job.pieces.forEach(p=>{const m=p.at&&p.at.mate;if(mateHost(p)!==u||m.he!=='tap'||m.ti===0||m.ti===9||!O.length||O.some(o=>o.on&&o.k===m.ti))return;const o=O.find(o=>o.on&&o.k>0&&!onUnit(u,o.k));if(o)m.ti=o.k});
+  O.forEach(o=>{const p=onUnit(u,o.k);if(!p||!fit.has(p)||sizeToUnit(p,o,p.at.mate.spin))return;
+    // plain duct follows too while nothing is joined past it
+    const i=job.pieces.indexOf(p),nx=job.pieces.slice(i+1).find(x=>!isSide(x));if(T[p.type].inherit&&!(nx&&!nx.at)&&!job.pieces.some(x=>mateHost(x)===p)){p.at.mate.spin=0;T[p.type].inherit(p,{w:o.w,h:o.h});if(T[p.type].ends==='rect')p.ends=stdEnds(p)}});airFromUnit(u,was)}
+// a duct piece added while a unit has a free opening goes right on it
+function snapToUnit(p,F){const ui=job.pieces.indexOf(F.u),J=hostPort(ui,'tap',F.o.k,pickXf[ui]);if(!J)return false;
+  const m={h:F.u.id,he:'tap',ti:F.o.k,oe:'in',spin:0};if(!sizeToUnit(p,J.shape,0)&&T[p.type].inherit)T[p.type].inherit(p,Object.assign({},J.shape));
+  if(T[p.type].ends==='rect')p.ends=stdEnds(p);if(jointScore(solveJoint(p,J,'in',0),J)>0.07)bestJoint(p,m,J,false);setJoint(p,m,J);return true}
 // add-part picker
 const BLURB={frack:'Duct section with a filter slot, channels and cover',rabox:'Box behind a return grille with a collar to the duct',fbase:'Box under the furnace: side return, filter slot',offset:'Moves the duct over or up around a beam',boot:'Floor or ceiling register boot with a round collar',wye:'Round branch at 45° (wye) or 90° (tee)',damper:'Balancing damper, round or rectangular',door:'Access door and frame, flat cut parts',rect:'Rectangular duct, W × H × length',plenum:'Box on the furnace or unit: closed top, trunk takeoff',cap:'Closes the end of a duct or pipe, sized to match',trans:'Rectangle to rectangle, with offsets',elbow:'Rectangular radius elbow, any angle',s2r:'Rectangle to round',pipe:'Round pipe',relbow:'Gored round elbow',reducer:'Round to smaller round',union:'Couplings, draw bands, flex, TDC and S and drive joints',
   plate:'Flat sheet, place round, square and slot cutouts',custom:'Flashing, caps, Z-bars from legs and bends',stand:'Legs, top frame, bracing, foot plates',bracket:'Wall arms with braces, shelf rails',mount:'Rails and cross members, legs optional',hanger:'Trapeze or strap, rod size and spacing',member:'One piece of angle, tube, channel, strut, bar or rod'};
@@ -2931,9 +3120,9 @@ function openAdd(){
   $('addTabs').innerHTML=GROUPS.map((g,i)=>`<button data-g="${i}" aria-pressed="${i===addG}">${esc(GSHORT[g]||g)}</button>`).join('');
   $('addGrid').dataset.g=addG;
   $('addTabs').insertAdjacentHTML('beforeend',`<button data-g="${GROUPS.length}" aria-pressed="${addG===GROUPS.length}">★ Favorites</button>`);
-  $('addGrid').innerHTML=GROUPS.map((g,i)=>`<section data-gi="${i}"><h3>${esc(g)}</h3><div class="tgrid">${TYPES.filter(k=>T[k].grp===g).map(k=>`<button data-add="${k}"><b>${esc(T[k].name)}</b><small>${esc(BLURB[k]||'')}</small></button>`).join('')}</div></section>`).join('')+favSection();
+  $('addGrid').innerHTML=GROUPS.map((g,i)=>`<section data-gi="${i}"><h3>${esc(g)}</h3><div class="tgrid">${i===0?UNIT_ORDER.map(k=>`<button data-add="unit:${k}"><b>${esc(UNITS[k].n)}</b><small>${esc(UNITS[k].hint)}</small></button>`).join(''):TYPES.filter(k=>T[k].grp===g).map(k=>`<button data-add="${k}"><b>${esc(T[k].name)}</b><small>${esc(BLURB[k]||'')}</small></button>`).join('')}</div></section>`).join('')+favSection();
   if(!$('addDlg').open)$('addDlg').showModal()}
-let addG=0;const GSHORT={'Duct':'Duct','Fittings and unions':'Fittings','Flat and bent':'Flat / bent','Racks, stands and hangers':'Racks & hangers'};
+let addG=1;const GSHORT={'Furnaces and units':'Units','Duct':'Duct','Fittings and unions':'Fittings','Flat and bent':'Flat / bent','Racks, stands and hangers':'Racks & hangers'};
 // phone: one panel section at a time (Parts / Edit part / Job info) instead of one long scroll
 const phone=()=>matchMedia('(max-width:860px)').matches;
 function phTab(t){$('side').dataset.tab=t;document.querySelectorAll('.ptabs [data-pt]').forEach(b=>b.setAttribute('aria-selected',b.dataset.pt===t));if(t==='job')$('jobDet').open=true}
@@ -2952,7 +3141,14 @@ function addFav(i){const f=store.favs[i];if(!f)return;pushUndo();const map={};
   const clean=ps.map(cleanPiece).filter(Boolean);if(!clean.length)return;clean.forEach((p,k)=>p.id=ps[k].id);
   job.pieces.splice(job.sel+1,0,...clean);$('addDlg').close();select(job.sel+1);forceFit=true;update();
   say(clean.length>1?`Added ${f.name} (${clean.length} parts). Use Move / mate to put it in place.`:`Added ${f.name}.`)}
-function addPart(type){if(type==='plenum'){addPlenum();return}pushUndo();const p=newPiece(type,cur());if(type==='fbase')p.at={x:0,y:0,z:-60,r:0,top:0,d:[0,0,1],u:[-1,0,0]};job.pieces.splice(job.sel+1,0,p);$('addDlg').close();select(job.sel+1);
+function addPart(type){if(type.startsWith('unit:')){addUnit(type.slice(5));return}if(type==='plenum'){addPlenum();return}
+  {const base=type==='fbase',L=[cur(),...job.pieces].filter(u=>isUnit(u)&&!readPiece(u).bad.length),F=base?(u=>u&&{u,o:unitOpens(u).find(o=>o.base)})(L.find(u=>!uRtu(u)&&u.pos==='up'&&!onUnit(u,9)&&!onUnit(u,1)))
+      :isUnit(cur())&&RUN_TYPES.includes(type)&&!['cap','rabox'].includes(type)?freeOpen(k=>k===0)||freeOpen(k=>k>0):null;
+    if(F){pushUndo();showRun();const p=newPiece(type);if(base){F.u.ret=uFam(F.u).kind==='furn'?'bottom':F.u.ret;const b=readPiece(p).q.L;F.u.at.z=s16(F.u.at.z+b);update()}
+      if(snapToUnit(p,F)){const at=job.pieces.indexOf(F.u)+1;job.pieces.splice(at,0,p);$('addDlg').close();select(at);resolveJoints();forceFit=true;update();
+        say(base?'Filter base added under the unit, sized to its cabinet. The unit is raised to sit on it.':`${T[type].name} snapped onto the unit's ${U_OPEN[F.o.k]}, sized to fit. Tap Move / mate to put it somewhere else.`);return}undoStack.pop()}}
+  if(isUnit(cur())&&RUN_TYPES.includes(type))job.sel=job.pieces.length-1; // the unit is full: carry on from the end of the last run
+  pushUndo();const p=newPiece(type,cur());if(type==='fbase')p.at={x:0,y:0,z:-60,r:0,top:0,d:[0,0,1],u:[-1,0,0]};job.pieces.splice(job.sel+1,0,p);$('addDlg').close();select(job.sel+1);
   if(three&&job.pieces.length>1)setMoveMode(true);else say(`Added ${T[type].name}.`)}
 function step(n){
   if(n==='1')openAdd();
@@ -2971,7 +3167,7 @@ function renderList(){
 }
 function renderEditor(){
   const p=cur(),d=T[p.type];
-  $('edT').textContent=`${job.sel+1}. ${d.name}`;$('pLabel').value=p.label;$('pQty').value=p.qty;$('pNote').value=p.note||'';
+  $('edT').textContent=`${job.sel+1}. ${isUnit(p)?uFam(p).n:d.name}`;$('pLabel').value=p.label;$('pQty').value=p.qty;$('pNote').value=p.note||'';
   $('gaugeBox').hidden=!!d.frame;
   $('endsBox').hidden=!d.ends;if(d.ends)$('pEnds').innerHTML=opts(ENDS[d.ends],p.ends);
   $('splitBox').hidden=!d.split;if(d.split)$('pSplit').innerHTML=opts(d.split,p.split);
@@ -2996,7 +3192,7 @@ function refreshAuto(){
   if(!d.frame)$('pGauge').innerHTML=`<option value="">${job.gauge==='auto'?'Standard ('+esc(pGauge(Object.assign({},p,{gauge:''})))+')':'Job default ('+esc(job.gauge)+')'}</option>`+opts(GAUGES.map(g=>[g,g]),p.gauge);
 }
 function fieldRows(fs,p){
-  const one=([k,l,,o])=>`<div class="fw"><label for="f_${k}">${esc(l)}</label>${o&&o.sel?`<select id="f_${k}" data-k="${k}">${opts(o.sel,p[k])}</select>`:`<input id="f_${k}" data-k="${k}" inputmode="${o&&o.neg?'text':'decimal'}" value="${p[k]==null||!isFinite(p[k])?'':esc(fr(p[k]))}">`}${o&&o.hint?`<p class="hint">${esc(o.hint)}</p>`:''}</div>`;
+  const one=([k,l,,o])=>`<div class="fw"><label for="f_${k}">${esc(l)}</label>${o&&o.sel?`<select id="f_${k}" data-k="${k}">${opts(o.show?o.show(p):o.sel,p[k])}</select>`:`<input id="f_${k}" data-k="${k}" inputmode="${o&&o.neg?'text':'decimal'}" value="${p[k]==null||!isFinite(p[k])?'':esc(fr(p[k]))}">`}${o&&o.hint?`<p class="hint">${esc(o.hint)}</p>`:''}</div>`;
   let h='',i=0;
   while(i<fs.length){const a=fs[i],b=fs[i+1];
     if(b&&!(a[3]&&a[3].hint)&&!(b[3]&&b[3].hint)){h+=`<div class="row">${one(a)}${one(b)}</div>`;i+=2}else{h+=one(a);i++}}
@@ -3043,7 +3239,7 @@ function update(){
   {const b=bad.length?'':braceTxt(p);$('pBrace').hidden=!b;$('pBrace').textContent=b?'Bracing: '+b+'.':''}specUI();
   if(showAll)w=w.concat(runMsgs);
   $('pwarn').innerHTML=w.map(x=>{if(typeof x==='string')return `<p class="warn">${esc(x)}</p>`;if(x.ends)return `<p class="warn">${esc(x.t)} <button class="pri" data-ends="tdc">Use TDC</button></p>`;const f=runFixes[x.fix],a=f&&adapterFor(f.up,f.down);
-    return `<p class="warn">${esc(x.t)}${a?`<br><b>Standard fix:</b> ${esc(a.why)} <button class="pri" data-fix="${x.fix}">Add ${esc(a.label)}</button>`:''}</p>`}).join('');
+    return `<p class="warn">${esc(x.t)}${a?`<br><b>Standard fix:</b> ${esc(a.why)} ${unitFitBtn(f)} <button class="pri" data-fix="${x.fix}">Add ${esc(a.label)}</button>`:''}</p>`}).join('');
   fixBarUI();airBarUI();{const oe=showAll&&!bad.length?openEnds(job.sel):[];$('capBtn').hidden=!oe.length;$('capBtn').dataset.end=oe.includes('out')?'out':oe[0]||''}
   const ao=showAll&&airNow.on&&!bad.length?airNow.pc[job.sel]:null;
   const airH=ao?`<p class="airln a-${ao.lvl}"><b>Airflow:</b> ${esc(airLine(ao))}${ao.lvl==='ok'?' · OK':''}</p>${ao.why?`<p class="${ao.lvl==='ok'?'hint':'warn'}">${esc(ao.why)}${ao.fix?` <button class="pri" data-airfix="${job.sel}">Change to ${esc(shapeTxt(ao.fix))}</button>`:''}</p>`:''}`:'';
@@ -3053,10 +3249,12 @@ function update(){
 function select(i){job.sel=i;forceFit=!showAll;renderEditor();update();phTab('edit')}
 // adapter recommendations shown right in the 3D view, so they can't be missed
 let fixAt=0,fixHide='';
+const unitFitBtn=f=>{const p=f&&job.pieces[f.i];return p&&['plenum','fbase'].includes(p.type)&&isUnit(mateHost(p))?`<button class="pri" data-ufit="${f.i}">Size it to the unit</button>`:''};
+function unitFit(i){const p=job.pieces[i],jh=jointHost(p);if(!jh)return;pushUndo();sizeToUnit(p,jh.J.shape,jh.m.spin);setJoint(p,jh.m,jh.J);job.sel=i;renderEditor();update();resolveJoints();const w=T[p.type].geom(readPiece(p).q).warn.length;say(`Sized to the unit, ${fr(p.W)} × ${fr(p.H)}.${w?' Check the notes on this piece: a takeoff may need to move.':''}`)}
 function fixBarUI(){const L=runMsgs.filter(x=>typeof x==='object'&&x.fix!=null&&runFixes[x.fix]&&adapterFor(runFixes[x.fix].up,runFixes[x.fix].down));
   const key=L.map(x=>x.t).join('|'),bar=$('fixBar');if(!L.length||key===fixHide){bar.hidden=true;return}
   fixAt=fixAt%L.length;const x=L[fixAt],f=runFixes[x.fix],a=adapterFor(f.up,f.down);
-  bar.innerHTML=`<p><b>Openings don't match${L.length>1?` (${fixAt+1} of ${L.length})`:''}.</b> ${esc(x.t)} ${esc(a.why)}</p><div class="fb"><button class="pri" data-fix="${x.fix}">Add ${esc(a.label)}</button>${L.length>1?'<button class="sec" data-fnext>Next</button>':''}<button class="sec" data-fshow="${f.i}">Show me</button><button class="sec" data-fhide>Not now</button></div>`;
+  bar.innerHTML=`<p><b>Openings don't match${L.length>1?` (${fixAt+1} of ${L.length})`:''}.</b> ${esc(x.t)} ${esc(a.why)}</p><div class="fb">${unitFitBtn(f)}<button class="${unitFitBtn(f)?'sec':'pri'}" data-fix="${x.fix}">Add ${esc(a.label)}</button>${L.length>1?'<button class="sec" data-fnext>Next</button>':''}<button class="sec" data-fshow="${f.i}">Show me</button><button class="sec" data-fhide>Not now</button></div>`;
   bar.dataset.key=key;bar.hidden=false}
 
 // airflow bar across the top of the 3D view, and the unit / outlets card
@@ -3071,7 +3269,7 @@ function airBarUI(){const bar=$('airBar'),runs=job.pieces.filter(p=>RUN_TYPES.in
 const airH=()=>requestAnimationFrame(()=>$('view').style.setProperty('--airH',$('airBar').offsetHeight+'px'));
 function airNext(){const L=Object.entries(airNow.pc).filter(([,o])=>o.lvl==='bad').concat(Object.entries(airNow.pc).filter(([,o])=>o.lvl==='warn'));if(!L.length)return;
   airAt=airAt%L.length;const [i,o]=L[airAt++];select(+i);say(`${pName(job.pieces[i],+i)}: ${o.why}`)}
-function airSrcOpts(){const A=job.air,rows=[['','Automatic (first duct piece)']];job.pieces.forEach((p,i)=>{if(RUN_TYPES.includes(p.type))rows.push([p.id,pName(p,i)])});return opts(rows,A.src)}
+function airSrcOpts(){const A=job.air,rows=[['','Automatic (the piece on the unit)']];job.pieces.forEach((p,i)=>{if(RUN_TYPES.includes(p.type))rows.push([p.id,pName(p,i)])});return opts(rows,A.src)}
 function openAir(){const A=job.air;
   $('airForm').innerHTML=`<div class="row"><div><label for="a_cfm">Unit CFM (rated airflow)</label><input id="a_cfm" data-a="cfm" inputmode="decimal" placeholder="e.g. 1200" value="${A.cfm?esc(String(A.cfm)):''}"></div>
     <div><label for="a_tons">Or pick tons</label><select id="a_tons" data-a="tons">${opts([['','Tons (400 CFM each)'],...TONS.map(t=>[t,t+' ton'])],A.tons)}</select></div></div>
@@ -3147,13 +3345,13 @@ function airHtml(R,cell){if(!R.on)return '';const A=job.air,rows=airRows(R),c=ce
 function airText(R){if(!R.on)return '';return `\n\nAIRFLOW: ${airHead(job.air,R)}\n`+airRows(R).map(r=>`  ${r.i+1}. ${r.name} ${r.size}: ${r.cfm} CFM, ${r.v} FPM, ${r.f} in./100 ft, loss ${r.loss}, ${r.chk}${r.lvl!=='ok'&&r.why?' - '+r.why+(r.fix?' Suggest '+shapeTxt(r.fix)+'.':''):''}`).join('\n')+
   (R.st?'\n  Static: '+airStaticLine(R):'')+'\n  Outlets: '+(R.terms.map(t=>`${t.label} ${Math.round(t.cfm)} CFM`).join('; ')||'none open')+R.msgs.map(m=>'\n  '+m).join('')}
 const specTxt=()=>`${isCom()?'Commercial':'Home'}, ${oldRules()?'original gauges':clsTxt(spClass())+' pressure'}${job.loc?', '+LOCS.find(x=>x[0]===job.loc)[1].toLowerCase():''}`;
-function jobRows(){return [['Job',job.name||'–'],['Customer',job.cust||'–'],['Site',job.site||'–'],['Tech',[job.tech,job.phone].filter(Boolean).join(' · ')||'–'],['Status',STATUS_N[job.status||'new']],['Needed by',job.need||'–'],['Duct standard',specTxt()],['Pieces',`${job.pieces.length} line${job.pieces.length===1?'':'s'}, ${job.pieces.reduce((s,p)=>s+p.qty,0)} total`]].concat(airOn()?[['Airflow',`${Math.round(job.air.cfm)} CFM ${job.air.kind}, ${job.air.sys==='res'?'residential':'commercial'}`]]:[]).concat(jobPhotos().length?[['Site photos',`${jobPhotos().length} attached`]]:[])}
+function jobRows(){const us=job.pieces.filter(isUnit),ps=job.pieces.filter(madeHere);return [['Job',job.name||'–'],['Customer',job.cust||'–'],['Site',job.site||'–'],['Tech',[job.tech,job.phone].filter(Boolean).join(' · ')||'–'],['Status',STATUS_N[job.status||'new']],['Needed by',job.need||'–'],['Duct standard',specTxt()],...(us.length?[[us.length>1?'Units':'Unit',us.map(uName).join(', ')]]:[]),['Pieces',`${ps.length} line${ps.length===1?'':'s'}, ${ps.reduce((s,p)=>s+p.qty,0)} total`]].concat(airOn()?[['Airflow',`${Math.round(job.air.cfm)} CFM ${job.air.kind}, ${job.air.sys==='res'?'residential':'commercial'}`]]:[]).concat(jobPhotos().length?[['Site photos',`${jobPhotos().length} attached`]]:[])}
 let imgs=[],runImg=null;
 // hangers that are exactly alike share one entry on the quote sheet, with the total count
 function printList(){const by={},out=[];job.pieces.forEach((p,i)=>{if(p.type==='hanger'){const k=JSON.stringify(Object.assign({},p,{id:0,at:0,auto:0,qty:0})),e=by[k];if(e){e.p.qty+=p.qty;e.nums.push(i+1);return}
     out.push(by[k]={p:Object.assign({},p),i,nums:[i+1]})}else out.push({p,i,nums:[i+1]})});return out}
 const numRow=e=>e.nums.length>1?[['On the picture',e.nums.join(', ')]]:[];
-const hasRun=()=>job.pieces.filter(p=>RUN_TYPES.includes(p.type)).length>1;
+const hasRun=()=>job.pieces.filter(p=>RUN_TYPES.includes(p.type)||isUnit(p)).length>1;
 function renderPrint(){
   {const run=hasRun(),pl=printList(),sh=snapshots(pl.map(e=>[e.p,900,620]).concat(run?[['run',1100,620]]:[]));imgs=job.pieces.map(()=>null);pl.forEach((e,k)=>{imgs[e.i]=sh[k]});runImg=run?sh[pl.length]:null}
   const lay=runLayout(),AR=airCalc();
@@ -3284,7 +3482,7 @@ function init(){
   $('moveBtn').addEventListener('click',()=>setMoveMode(!moveMode));
   $('placeKeep').addEventListener('click',()=>setMoveMode(false));
   $('fixBar').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
-    if(b.dataset.fix!=null){fixAt=0;applyFix(+b.dataset.fix)}else if(b.dataset.fnext!=null){fixAt++;fixBarUI()}
+    if(b.dataset.ufit!=null){fixAt=0;unitFit(+b.dataset.ufit)}else if(b.dataset.fix!=null){fixAt=0;applyFix(+b.dataset.fix)}else if(b.dataset.fnext!=null){fixAt++;fixBarUI()}
     else if(b.dataset.fshow!=null)select(+b.dataset.fshow);else if(b.dataset.fhide!=null){fixHide=$('fixBar').dataset.key;$('fixBar').hidden=true}});
   $('airBar').addEventListener('click',e=>{const b=e.target.closest('[data-air]');if(!b)return;if(b.dataset.air==='open')openAir();else airNext()});
   $('airForm').addEventListener('input',airInput);
@@ -3294,7 +3492,7 @@ function init(){
   $('airDone').addEventListener('click',()=>$('airDlg').close());
   $('airOff').addEventListener('click',()=>{pushUndo();job.air.cfm=null;job.air.tons='';$('airDlg').close();update();say('Airflow is off. Your outlet settings are kept if you turn it back on.')});
   $('pAir').addEventListener('click',e=>{const b=e.target.closest('[data-airfix]');if(b)airFix(+b.dataset.airfix)});
-  $('pwarn').addEventListener('click',e=>{const b=e.target.closest('[data-fix]');if(b)applyFix(+b.dataset.fix);if(e.target.dataset.ends){pushUndo();cur().ends='tdc';renderEditor();update()}});
+  $('pwarn').addEventListener('click',e=>{const b=e.target.closest('[data-fix]'),uf=e.target.closest('[data-ufit]');if(b)applyFix(+b.dataset.fix);if(uf)unitFit(+uf.dataset.ufit);if(e.target.dataset.ends){pushUndo();cur().ends='tdc';renderEditor();update()}});
   document.querySelector('.steps').addEventListener('click',e=>{const b=e.target.closest('[data-step]');if(b)step(b.dataset.step)});
   $('capBtn').addEventListener('click',()=>{if(moveMode)setMoveMode(false);if(holeMode)setHoleMode(false);const k=$('capBtn').dataset.end;if(k)capEnd(job.sel,k)});
   $('rotBtn').addEventListener('click',()=>{if(moveMode)setMoveMode(false);if(holeMode)setHoleMode(false);if(pop&&pop.kind==='rot')closePop();else openRot()});
@@ -3303,7 +3501,7 @@ function init(){
   $('placeBox').addEventListener('input',e=>{const k=e.target.dataset.at,a=cur().at;if(!k||!a)return;const v=k==='r'?+e.target.value:parse(e.target.value);if(isFinite(v)){a[k]=v;delete a.mate;if(k==='r'){delete a.d;delete a.u}update()}});
   $('pop').addEventListener('input',popInput);
   $('pop').addEventListener('click',e=>{if(e.target.id==='popX')closePop();const rb=e.target.closest('[data-rot]');if(rb)rotatePart(rb.dataset.rot);if(e.target.id==='popDel'&&pop){pushUndo();const p=job.pieces[pop.pi];(pop.kind==='tap'?p.taps:p.cuts).splice(pop.i,1);closePop();renderEditor();update()}});
-  $('dupBtn').addEventListener('click',()=>{pushUndo();const c=JSON.parse(JSON.stringify(cur()));c.id=uid();c.label=c.label?c.label+' (copy)':'';if(c.at){delete c.at.mate;const d=frameOfAt(c.at).d,st=c.type==='hanger'?96:24;c.at.x=s16(c.at.x+st*d[0]);c.at.y=s16(c.at.y+st*d[1]);c.at.z=s16(c.at.z+st*d[2])}job.pieces.splice(job.sel+1,0,c);select(job.sel+1)});
+  $('dupBtn').addEventListener('click',()=>{pushUndo();const c=JSON.parse(JSON.stringify(cur()));c.id=uid();c.label=c.label?c.label+' (copy)':'';if(c.at){delete c.at.mate;const d=frameOfAt(c.at).d,st=c.type==='hanger'||isUnit(c)?96:24;c.at.x=s16(c.at.x+st*d[0]);c.at.y=s16(c.at.y+st*d[1]);c.at.z=s16(c.at.z+st*d[2])}job.pieces.splice(job.sel+1,0,c);select(job.sel+1)});
   $('delBtn').addEventListener('click',removePart);
   $('upBtn').addEventListener('click',()=>{const i=job.sel;if(i<1)return;pushUndo();[job.pieces[i-1],job.pieces[i]]=[job.pieces[i],job.pieces[i-1]];select(i-1)});
   $('dnBtn').addEventListener('click',()=>{const i=job.sel;if(i>=job.pieces.length-1)return;pushUndo();[job.pieces[i+1],job.pieces[i]]=[job.pieces[i],job.pieces[i+1]];select(i+1)});
@@ -3320,6 +3518,7 @@ function init(){
     // a rect elbow turning up or down puts the duct height in the turn, so swap W and H to keep the duct size
     if(p.type==='elbow'&&vert(v)!==vert(p.turn)){[p.W,p.H]=[p.H,p.W];renderEditor()}p.turn=v;update()});
   const onField=e=>{const k=e.target.dataset.k;if(!k)return;const p=cur(),o=T[p.type].fields.find(f=>f[0]===k)[3];
+    if(isUnit(p)){if(o&&o.sel&&p[k]===e.target.value)return;if(o&&o.sel)pushUndo();unitChange(p,k,o&&o.sel?e.target.value:parse(e.target.value));if(k==='fam'){renderEditor();forceFit=true}update();if(pickXf[job.sel])resolveJoints();return}
     if(o&&o.sel){if(k==='preset'){if(PRESETS[e.target.value]){p.legs=PRESETS[e.target.value][1].map(x=>x.slice());renderProf()}p.preset='';e.target.value='';forceFit=true}
       else{p[k]=e.target.value;if(k==='flat'&&e.target.value==='custom')$('advBox').open=true}}
     else{const v=parse(e.target.value);p[k]=e.target.value.trim()===''&&o&&o.auto?null:v;if(o&&o.int&&isFinite(p[k]))p[k]=Math.round(p[k])}
