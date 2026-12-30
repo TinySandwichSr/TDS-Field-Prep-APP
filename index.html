@@ -171,7 +171,7 @@ fieldset.tap button{margin-top:8px}
 .steps em{display:none;font-style:normal}@media(max-width:600px){.steps button span{display:none}.steps em{display:inline}}@media(max-width:480px){.steps{padding:6px;gap:4px}.steps button{padding:6px 4px;font-size:13px}.steps button b{width:18px;height:18px;margin-right:4px}}
 @media print{.steps{display:none}}
 #placeBar{position:absolute;left:50%;transform:translateX(-50%);bottom:62px;z-index:6;display:flex;align-items:center;gap:10px;background:#0b1a12;color:#fff;border:2px solid #22c55e;border-radius:12px;padding:8px 8px 8px 14px;box-shadow:0 6px 20px rgba(0,0,0,.35);width:max-content;max-width:calc(100% - 20px);font-weight:600}
-#placeBar button{background:#22c55e;color:#000;border:0;white-space:nowrap}
+#placeBar button{background:#22c55e;color:#000;border:0;white-space:nowrap;flex:none}
 #placeBar:not([hidden])~.tapHint{display:none}
 @media(max-width:480px){#placeBar{font-size:14px;bottom:56px}}
 #pop .jgrid{grid-template-columns:1fr 1fr 1fr}#pop .jgrid button.pri{background:#22c55e;color:#000;border-color:#22c55e}@media(max-width:480px){#pop .jgrid{grid-template-columns:1fr 1fr}#pop .jgrid .pri{grid-column:1/-1}}
@@ -325,7 +325,7 @@ fieldset.tap button{margin-top:8px}
     <div id="pwarn"></div>
     <div class="btns"><button id="dupBtn">Duplicate</button><button id="upBtn" aria-label="Move up">↑</button><button id="dnBtn" aria-label="Move down">↓</button><button id="delBtn">Delete</button></div>
   </fieldset>
-  <p class="hint" data-sec="edit">Type 35 7/8, 35-7/8 or 35.875. All sizes in inches.</p>
+  <p class="hint" data-sec="edit">Type 35 7/8, 35-7/8, 35.875 or 2' 11 7/8. A plain number is inches.</p>
   <a class="go" href="#print">Print and send for quote →</a>
 </aside>
 
@@ -345,9 +345,13 @@ fieldset.tap button{margin-top:8px}
 <section id="pPrint" class="out" hidden>
   <div class="noprint">
     <h2>Send for quote</h2>
-    <p class="hint">Sends this print, a picture of every piece and the job file to TDS from your Gmail.</p>
+    <p class="hint" id="sendHint">Sends this print, a picture of every piece and the job file to TDS from your Gmail.</p>
     <form id="mailF" class="btns" style="margin-top:0"><input id="mailTo" type="email" inputmode="email" autocomplete="email" placeholder="admin@tdsfab.com" aria-label="Send to" required style="flex:1 1 220px;width:auto"><button class="pri" id="mailBtn">Email to TDS</button></form>
     <p class="hint" id="mailMsg" role="status"></p>
+    <div id="webSend" class="info" hidden><p><b>Two steps to email <span id="webTo"></span></b></p>
+      <div class="btns"><button id="webSave" class="pri">1. Save job file</button><button id="webMail" class="pri">2. Open email</button></div>
+      <p class="hint" id="webMsg" role="status"></p>
+      <p class="hint">Attach the job file you saved before you send the email. On a phone, <b>Share</b> can send the job file and pictures together.</p></div>
     <div class="btns"><button id="printBtn">Print or save PDF</button><button id="shareBtn">Share</button><button id="dlJob">Save job file</button><a class="go" href="#build" style="margin-top:0">← Back to build</a></div>
   </div>
   <div id="sheetOut"></div>
@@ -405,7 +409,7 @@ fieldset.tap button{margin-top:8px}
   <h3>Send it for a quote</h3>
   <ol>
     <li>Tap <b>Print</b>. You get a sheet with every piece, a picture and its sizes.</li>
-    <li><b>Email to TDS</b> sends the print, pictures and the job file from your Gmail (works in the Claude app with Gmail connected).</li>
+    <li><b>Email to TDS</b> sends the print, pictures and the job file from your Gmail (works in the Claude app with Gmail connected). On the website it takes two steps: save the job file, then attach it to the email it opens.</li>
     <li>No Gmail? Use <b>Share</b> or <b>Print or save PDF</b>, and <b>Save job file</b>, then send both to TDS.</li>
   </ol>
   <h3>Good to know</h3>
@@ -417,7 +421,7 @@ fieldset.tap button{margin-top:8px}
   <a class="go" href="#build">Start building →</a>
 </section>
 
-<footer class="copy">© 2026 TDS Fabrication LLC, all rights reserved · Field Prep app, Dec 27 2026</footer>
+<footer class="copy">© 2026 TDS Fabrication LLC, all rights reserved · Field Prep app, Dec 30 2026</footer>
 
 <dialog id="startDlg"><div id="startBox"></div></dialog>
 
@@ -1528,7 +1532,13 @@ const LS='fieldPrep.v1';
 
 // ---------- fractions ----------
 function parse(s){
-  s=String(s??'').trim().replace(/"/g,'');if(!s)return NaN;
+  s=String(s??'').trim().replace(/[\u2018\u2019\u2032]/g,"'").replace(/[\u201c\u201d\u2033]|''/g,'"'); // phones type curly quotes
+  // feet and inches: 4', 1'6, 1' 6 1/2", 1'-6", 2 ft 6 in. A size with feet that doesn't read is an error, never a guess
+  const ft=s.match(/^(-?)(\d+(?:\.\d+)?)\s*(?:'|feet|foot|ft\.?)\s*-?\s*(.*)$/i);
+  if(ft){const r=ft[3].replace(/\s*(?:"|inches|inch|in\.?)$/i,'');
+    if(r&&!/^(?:\d+(?:\.\d+)?|(?:\d+[\s-]+)?\d+\/\d+)$/.test(r))return NaN;
+    return (ft[1]?-1:1)*(ft[2]*12+(r?parse(r):0))}
+  s=s.replace(/"/g,'').trim();if(!s)return NaN;
   let m=s.match(/^(-?)(\d+)?[\s-]*(\d+)\/(\d+)$/);
   if(m)return (m[1]?-1:1)*((m[2]?+m[2]:0)+(+m[3])/(+m[4]));
   return parseFloat(s);
@@ -3461,20 +3471,27 @@ ${printList().map(e=>[e.p,e.i,e]).map(([p,i,e])=>`<h3 style="margin:18px 0 6px;b
     msg.textContent=`Sent to ${to} from your Gmail.`;bumpStatus('sent');
   }catch(err){
     const c=err&&err.code;
-    if(c==='standalone'){location.href=`mailto:${encodeURIComponent(to)}?subject=${encodeURIComponent('Quote request: '+(job.name||'field job'))}&body=${encodeURIComponent(jobText()+'\n\n(Job file attached.)')}`;
-      msg.textContent='Opened your mail app with the print as text. Tap Save job file and attach it, or use Share.';}
+    if(c==='standalone'){msg.textContent='';$('webTo').textContent=to;$('webSend').hidden=false;$('webSend').scrollIntoView({block:'nearest'})}
     else{msg.textContent=c==='offline'?'No signal right now. The print was copied; send it when you are back online.':c==='none'||c==='server_not_connected'?'Email needs Gmail connected to your Claude account (Settings, then Connectors). The print was copied instead.':'The email did not send'+(err&&err.message?': '+err.message:'.')+' The print was copied instead.';
       try{await navigator.clipboard.writeText(jobText())}catch(_){}}
   }finally{$('mailBtn').disabled=false}
 }
+// Outside the Claude app the page can only open the tech's mail app; a web page can't attach files to it.
+function openMail(){const to=$('mailTo').value.trim();
+  location.href=`mailto:${encodeURIComponent(to)}?subject=${encodeURIComponent('Quote request: '+(job.name||'field job'))}&body=${encodeURIComponent('Attach the job file before sending: '+fileBase()+'.json\n\n'+jobText())}`}
 async function share(){
+  const msg=$('mailMsg');msg.textContent='';
   if(!imgs.length)renderPrint();
-  const files=[new File([jobFile()],fileBase()+'.json',{type:'application/json'})];
-  for(const [u,nm] of [[runImg,'duct-run.png'],...imgs.map((u,i)=>[u,`piece-${i+1}.png`]),...jobPhotos().map((x,i)=>[PH[x.id],`site-photo-${i+1}.jpg`])]){if(!u)continue;const b=await (await fetch(u)).blob();files.push(new File([b],nm,{type:'image/png'}))}
-  const data={title:'Quote request: '+(job.name||'field job'),text:jobText(),files};
-  try{if(navigator.canShare&&navigator.canShare(data)){await navigator.share(data);return}
-    if(navigator.share){await navigator.share({title:data.title,text:data.text});return}}catch(e){if(e&&e.name==='AbortError')return}
-  try{await navigator.clipboard.writeText(jobText());$('mailMsg').textContent='Sharing is not available here, so the print was copied. Use Save job file for the job.'}catch(e){$('mailMsg').textContent='Sharing is not available here. Use Print or Save job file.'}
+  // .txt because phones refuse to share a .json file. The shop opens it the same way.
+  const jf=new File([jobFile()],fileBase()+'.txt',{type:'text/plain'}),files=[jf];
+  for(const [u,nm] of [[runImg,'duct-run.png'],...imgs.map((u,i)=>[u,`piece-${i+1}.png`]),...jobPhotos().map((x,i)=>[PH[x.id],`site-photo-${i+1}.jpg`])]){if(!u)continue;const b=await (await fetch(u)).blob();files.push(new File([b],nm,{type:b.type||'image/png'}))}
+  const data={title:'Quote request: '+(job.name||'field job'),text:jobText()},can=f=>navigator.canShare&&navigator.canShare(Object.assign({files:f},data));
+  try{
+    if(can(files)){await navigator.share(Object.assign({files},data));return}
+    if(can([jf])){await navigator.share(Object.assign({files:[jf]},data));msg.textContent='Shared the job file and the sizes. This phone would not share the pictures, but the shop can see them from the job file.';return}
+    if(navigator.share){await navigator.share(data);msg.textContent='Only the text was shared: this phone would not share the job file. Tap Save job file and send that to TDS too.';return}
+  }catch(e){if(e&&e.name==='AbortError')return}
+  try{await navigator.clipboard.writeText(jobText());msg.textContent='Sharing is not available here, so the print was copied. Use Save job file for the job.'}catch(e){msg.textContent='Sharing is not available here. Use Print or Save job file.'}
 }
 
 // ---------- open / save jobs ----------
@@ -3624,6 +3641,10 @@ function init(){
   $('mailF').addEventListener('submit',sendMail);
   $('printBtn').addEventListener('click',()=>print());
   $('shareBtn').addEventListener('click',share);
+  if(!window.claude)$('sendHint').textContent='Send TDS this print and the job file. The shop needs the job file to quote and cut it.';
+  $('webSave').addEventListener('click',async()=>{$('webMsg').textContent=await saveFile(fileBase()+'.json',jobFile(),'application/json')});
+  $('webMail').addEventListener('click',openMail);
+  $('mailTo').addEventListener('input',()=>{$('webSend').hidden=true});
   $('dlJob').addEventListener('click',async()=>{$('mailMsg').textContent=await saveFile(fileBase()+'.json',jobFile(),'application/json')});
   addEventListener('hashchange',route);
   initThree();update();route();
