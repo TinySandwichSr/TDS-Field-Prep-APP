@@ -271,13 +271,27 @@ fieldset.tap button{margin-top:8px}
 .favc{position:relative;display:flex}.favc>button:first-child{flex:1}.favx{position:absolute;top:4px;right:4px;width:30px;height:30px;padding:0;border-radius:50%}
 
 
+/* estimate */
+#pEst{max-width:760px}#pEst h3{font:italic 800 24px/1.1 "Barlow Condensed",Barlow,sans-serif;text-transform:uppercase;margin:24px 0 8px;padding-left:10px;border-left:6px solid var(--em)}#pEst h4{margin:14px 0 4px}
+#pEst .sum{position:sticky;top:0;z-index:3}#pEst .sum div{flex:1 1 0}#pEst a:not(.go){color:var(--emd)}
+.etab td:last-child{text-align:right;white-space:nowrap}.etab .tot td{font-weight:800;border-top:2px solid var(--em)}.etab .warn{margin:0}
+.etds{border:2px solid var(--em);border-radius:12px;padding:12px;margin-top:12px}.etds p{margin:0 0 8px}.etds button{width:100%}
+.eline{display:grid;grid-template-columns:minmax(0,1fr) 64px 92px 44px;gap:6px;align-items:end}.eline button{padding:0}
+.eprice{display:grid;grid-template-columns:minmax(0,1fr) 92px 62px;gap:8px;align-items:center;border-bottom:1px solid var(--line);padding:4px 0}.eprice label{margin:0}.eprice small{display:block;font-weight:400;opacity:.8}.eprice span{font-size:13px}
+.erules{padding-left:20px}.erules li{margin:8px 0}#eSup ul{padding-left:20px;margin:0}#eSup li{margin:8px 0}#eSup li a{display:inline-block;padding:4px 0}
+@media(max-width:480px){.eline{grid-template-columns:72px minmax(0,1fr) 44px;margin-bottom:10px}.eline>div:first-child{grid-column:1/-1}#pEst .sum b{font-size:17px}#pEst .sum{gap:8px;padding:10px}header{padding-left:8px;padding-right:8px;gap:6px}header nav{gap:2px}header nav a{padding:8px 6px;font-size:15px}}
+#estQ{display:none}
+@media print{#pEst{display:none!important}body.estp #pPrint{display:none!important}
+  body.estp #estQ{display:block;font-size:16px}#estQ h1{font:italic 800 34px/1.1 "Barlow Condensed",Barlow,sans-serif;margin:0 0 8px}#estQ table{margin:16px 0}#estQ td:last-child,#estQ th:last-child{text-align:right}#estQ tfoot th{font-size:20px;border-top:2px solid #000}#estQ .by{font-size:12px;color:#666}}
+
+
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
 <img id="logoSrc" src="data:image/png;base64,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" alt="" hidden>
 <header><h1><img src="data:image/png;base64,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" alt="TDS Fabrication"><span>Field Prep</span></h1>
-<nav><a href="#build" id="tBuild" aria-current="page">Build</a><a href="#print" id="tPrint">Print</a><a href="#how-to" id="tHow">How to</a></nav></header>
+<nav><a href="#build" id="tBuild" aria-current="page">Build</a><a href="#print" id="tPrint">Print</a><a href="#estimate" id="tEst">Estimate</a><a href="#how-to" id="tHow">How to</a></nav></header>
 
 <main id="pBuild">
 <div class="jobstrip" id="jobStrip"><div class="jsname"><small><span id="jsLbl">Job</span> <span id="jsSt"></span></small><span id="jsName"></span><button id="jsSpec" aria-label="Duct standard: job type, pressure and location"></button></div>
@@ -314,7 +328,7 @@ fieldset.tap button{margin-top:8px}
     <div id="cutBox" hidden><div id="cutList"></div><button id="cutAdd" class="pri" style="margin-top:8px">Add cutout</button></div>
     <div id="tapBox" hidden><label>Taps and holes</label><div id="tapList"></div><button id="tapAdd" style="margin-top:4px">Add tap</button></div>
     <div id="placeBox" hidden></div>
-    <div id="gaugeBox"><label for="pGauge">Gauge</label><select id="pGauge"></select><p class="hint" id="pBrace" hidden></p></div>
+    <div id="gaugeBox"><label for="pGauge">Gauge</label><select id="pGauge"></select><p class="hint" id="pBrace" hidden></p><p class="hint" id="pGaugeR"></p></div>
     <details class="more" id="advBox"><summary>More options</summary>
       <div id="advFields"></div>
       <div id="endsBox"><label for="pEnds">Ends</label><select id="pEnds"></select></div>
@@ -326,6 +340,7 @@ fieldset.tap button{margin-top:8px}
     <div class="btns"><button id="dupBtn">Duplicate</button><button id="upBtn" aria-label="Move up">↑</button><button id="dnBtn" aria-label="Move down">↓</button><button id="delBtn">Delete</button></div>
   </fieldset>
   <p class="hint" data-sec="edit">Type 35 7/8, 35-7/8, 35.875 or 2' 11 7/8. A plain number is inches.</p>
+  <a class="go" href="#estimate">Estimate this job →</a>
   <a class="go" href="#print">Print and send for quote →</a>
 </aside>
 
@@ -356,6 +371,43 @@ fieldset.tap button{margin-top:8px}
   </div>
   <div id="sheetOut"></div>
 </section>
+
+
+<section id="pEst" class="out" hidden>
+  <h2>Estimate</h2>
+  <p class="hint">Works out the metal, materials and hours from the duct you built. Your rate, prices and markup stay on this device. They don’t go to TDS.</p>
+  <div class="sum" id="eTot"></div><div id="eWarn" role="status"></div>
+  <div class="row"><div><label for="eCo">Job’s Oregon county</label><select id="eCo"></select></div><div><label for="eRate">Your rate, $ an hour</label><input id="eRate" inputmode="decimal"></div></div>
+  <p class="hint" id="eRateH"></p>
+  <div class="row"><div><label for="eMark">Your markup, %</label><input id="eMark" inputmode="decimal" placeholder="0"></div><div><label for="eGauge">Metal gauge</label><select id="eGauge"></select></div></div>
+  <p class="hint" id="eGaugeR"></p><p class="hint">A gauge set on a single piece still wins over this one.</p>
+
+  <h3>Making the duct</h3>
+  <table class="etab"><tbody id="eMetal"></tbody></table>
+  <div class="etds"><p><b>Don’t want to make it yourself?</b> Send TDS the duct and we’ll price it.</p><button id="eTds" class="pri">Have TDS make this</button>
+    <label for="eFab">Got a price from TDS or another shop? Type it here</label><input id="eFab" inputmode="decimal" placeholder="$"><p class="hint">It takes the place of the metal and shop labor above. Clear it to go back.</p></div>
+
+  <h3>Installing it</h3>
+  <table class="etab"><tbody id="eMats"></tbody></table>
+  <label for="eHrs">Extra hours</label><input id="eHrs" inputmode="decimal" placeholder="0"><p class="hint">Tear-out, setting the unit, wrapping duct, drive time. The app can’t see those.</p>
+  <h4>Things you buy</h4><div id="eLines"></div><div class="btns" id="eQuick"></div>
+
+  <h3>Give it to your customer</h3>
+  <p class="hint">They see the price for ductwork, materials and installation. They don’t see your hours, costs or markup.</p>
+  <div class="row"><div><label for="eCoN">Your company</label><input id="eCoN" autocomplete="organization"></div><div><label for="eCcb">CCB license number</label><input id="eCcb"></div></div>
+  <label for="ePh">Your phone</label><input id="ePh" inputmode="tel" autocomplete="tel">
+  <div class="btns"><button id="ePrint" class="pri">Print or save PDF</button><button id="eShare">Share as text</button></div><p class="hint" id="eMsg" role="status"></p>
+
+  <details class="info"><summary>Hours and waste</summary><p class="hint" id="eHrsH"></p>
+    <div class="row3"><div><label for="eShop">Make, lb an hour</label><input id="eShop" inputmode="decimal"></div><div><label for="eField">Hang, lb an hour</label><input id="eField" inputmode="decimal"></div><div><label for="eWaste">Waste, %</label><input id="eWaste" inputmode="decimal"></div></div>
+    <p class="hint">Published numbers run from 20 to 44 lb an hour in the shop and 15 to 25 in the field (<a href="https://thevirtualestimation.com/blog/hvac-estimating-explained-ductwork-equipment-controls-commissioning/" target="_blank" rel="noopener">Virtual Estimation</a>, <a href="https://www.wendes.com/blog/methods-for-calculating-ductwork-labor/" target="_blank" rel="noopener">Wendes</a>). We start in between. Waste covers seams, ends and offcuts.</p></details>
+  <details class="info" id="eMissing"><summary>Material prices</summary><p class="hint" id="eAsOf"></p><div id="ePrices"></div></details>
+  <details class="info"><summary id="eRulesT"></summary><p class="hint">Put in our own words, checked December 29, 2026. Your local inspector has the last say.</p><ul id="eRules" class="erules"></ul></details>
+  <details class="info"><summary>Supply houses in Oregon</summary><p class="hint">For the parts you buy. From each company’s own site, checked December 30, 2026. Call before you drive.</p><div id="eSup"></div></details>
+  <a class="go" href="#build">← Back to build</a>
+</section>
+<section id="estQ"></section>
+
 
 
 
@@ -406,6 +458,13 @@ fieldset.tap button{margin-top:8px}
     <li><b>Insulation</b> follows where the duct runs. Homes: R-8 outside the heated and cooled space. Commercial: R-6 in unheated space (R-8 in California), R-8 outdoors, R-12 outdoors in cold climates. Based on the 2021 energy code (IECC) and California Title 24. Local codes differ, so check yours.</li>
     <li>Leave a box blank where it says <i>Standard</i> and the app fills in the standard: elbow throat radius, round elbow radius and gores, transition and reducer length at 30° max, hanger rod size and spacing.</li>
   </ul>
+  <h3>Price the job</h3>
+  <ol>
+    <li>Tap <b>Estimate</b>. The metal, wrap, sealant and hours come from the duct you built.</li>
+    <li>Pick the county, then type your hourly rate and markup. Open <b>Material prices</b> and type what you pay. The app remembers them for the next job.</li>
+    <li>Add the unit, registers, permit and anything else you buy.</li>
+    <li>Tap <b>Print or save PDF</b> for a clean copy your customer can keep. If you’d rather not make the duct, tap <b>Have TDS make this</b>.</li>
+  </ol>
   <h3>Send it for a quote</h3>
   <ol>
     <li>Tap <b>Print</b>. You get a sheet with every piece, a picture and its sizes.</li>
@@ -2519,7 +2578,8 @@ function cleanJob(x){
   o.gauge=GAUGES.includes(j.gauge)?j.gauge:'auto';o.loc=LOC_K.includes(j.loc)?j.loc:'';
   // a job already sent or priced before the pressure setting existed keeps the gauges it was priced with
   o.spc=j.spc==='old'||SPC_K.includes(j.spc)?j.spc:j.spc===undefined&&STATUS_K.includes(j.status)&&j.status!=='new'?'old':'auto';
-  o.pieces=j.pieces.map(cleanPiece).filter(Boolean);if(!o.pieces.length)throw 0;o.air=cleanAir(j.air);o.sel=0;o.status=STATUS_K.includes(j.status)?j.status:'new';if(j.statusT)o.statusT=+j.statusT||0;o.photos=cleanPhotos(j.photos);if(Array.isArray(j.buy))o.buy=j.buy.slice(0,100).map(b=>({k:String(b.k||'').slice(0,20),n:String(b.n||'').slice(0,120),q:Math.max(0,+b.q||0),c:Math.max(0,+b.c||0)}));if(j.fab&&typeof j.fab==='object'){o.fab={};const ids=new Set(o.pieces.map(p=>p.id));for(const [k,v] of Object.entries(j.fab))if(ids.has(k)&&v>=0&&v<=4)o.fab[k]=v|0}if(typeof j.example==='string'&&/^\w{1,20}$/.test(j.example))o.example=j.example;return o;
+  o.est=cleanEst(j.est);
+    o.pieces=j.pieces.map(cleanPiece).filter(Boolean);if(!o.pieces.length)throw 0;o.air=cleanAir(j.air);o.sel=0;o.status=STATUS_K.includes(j.status)?j.status:'new';if(j.statusT)o.statusT=+j.statusT||0;o.photos=cleanPhotos(j.photos);if(Array.isArray(j.buy))o.buy=j.buy.slice(0,100).map(b=>({k:String(b.k||'').slice(0,20),n:String(b.n||'').slice(0,120),q:Math.max(0,+b.q||0),c:Math.max(0,+b.c||0)}));if(j.fab&&typeof j.fab==='object'){o.fab={};const ids=new Set(o.pieces.map(p=>p.id));for(const [k,v] of Object.entries(j.fab))if(ids.has(k)&&v>=0&&v<=4)o.fab[k]=v|0}if(typeof j.example==='string'&&/^\w{1,20}$/.test(j.example))o.example=j.example;return o;
 }
 
 // ---------- geometry for a piece ----------
@@ -3044,7 +3104,7 @@ function popInput(e){const k=e.target.dataset.pk;if(!k||!pop)return;const p=job.
 // undo: a short history of the job
 const undoStack=[];
 function pushUndo(){undoStack.push(JSON.stringify(job));if(undoStack.length>40)undoStack.shift();$('undoBtn').disabled=false}
-function undo(){const s=undoStack.pop();if(!s)return;try{const j=cleanJob(JSON.parse(s)),o=JSON.parse(s);j.id=o.id;j.sel=Math.min(o.sel||0,j.pieces.length-1);closePop();loadJob(j);say('Undone.')}catch(e){}$('undoBtn').disabled=!undoStack.length}
+function undo(){const s=undoStack.pop();if(!s)return;try{const j=cleanJob(JSON.parse(s)),o=JSON.parse(s);j.id=o.id;if(o.id===job.id&&job.est)j.est=job.est;j.sel=Math.min(o.sel||0,j.pieces.length-1);closePop();loadJob(j);say('Undone.')}catch(e){}$('undoBtn').disabled=!undoStack.length}
 // ---------- end caps and plenums, the easy way ----------
 function capEnd(i,k){const host=job.pieces[i];if(!host)return;
   if(!pickXf[i]){showAll=true;store.view='run';update()}const J=pickXf[i]?hostPort(i,k,0,pickXf[i]):null;if(!J){say('Fix that piece\'s sizes first.');return}
@@ -3243,7 +3303,8 @@ function insUI(){const p=cur();if(!insOk(p))return;const a=autoIns(p),n=a?INS.fi
   $('pIns').innerHTML=opts([['',locOf(p)?`Standard for the location (${n})`:'None (set where the duct runs)'],['none','No insulation'],...INS.slice(1)],p.ins||'')}
 function refreshAuto(){
   insUI();
-  const p=cur(),d=T[p.type],{q}=readPiece(p),hid=d.hide?d.hide(p):[];
+  {const h=gaugeRef();if($('pGaugeR').dataset.h!==h){$('pGaugeR').dataset.h=h;$('pGaugeR').innerHTML=h}}
+    const p=cur(),d=T[p.type],{q}=readPiece(p),hid=d.hide?d.hide(p):[];
   d.fields.forEach(([k,,,o])=>{const el=$('f_'+k);if(!el)return;el.closest('.fw').hidden=hid.includes(k);if(o&&o.auto)el.placeholder='Standard: '+fr(q[k])});
   if(!d.frame)$('pGauge').innerHTML=`<option value="">${job.gauge==='auto'?'Standard ('+esc(pGauge(Object.assign({},p,{gauge:''})))+')':'Job default ('+esc(job.gauge)+')'}</option>`+opts(GAUGES.map(g=>[g,g]),p.gauge);
 }
@@ -3430,7 +3491,7 @@ function jobText(){
         (g&&g.members.length?'\n   Cut list:\n'+memberRows(g,p.qty).map(r=>`     ${r.n} x ${STOCK[r.s].n} @ ${fr(r.len)} (${r.name}, ${r.cut})`).join('\n'):'')}).join('\n\n')+airText(airCalc())+'\n\nSizes in inches.';
 }
 const OWNER='TDS Fabrication LLC', COPY='© 2026 TDS Fabrication LLC. All rights reserved.';
-const jobFile=()=>JSON.stringify({tdsFieldPrep:1,owner:OWNER,copyright:COPY,saved:new Date().toISOString(),job:Object.assign({},job,{sel:0,photos:(job.photos||[]).map(x=>Object.assign({},x,PH[x.id]?{jpg:PH[x.id]}:{}))})},null,1);
+const jobFile=()=>JSON.stringify({tdsFieldPrep:1,owner:OWNER,copyright:COPY,saved:new Date().toISOString(),job:Object.assign({},job,{sel:0,est:undefined,photos:(job.photos||[]).map(x=>Object.assign({},x,PH[x.id]?{jpg:PH[x.id]}:{}))})},null,1);
 const fileBase=()=>(job.name||'field-prep-job').replace(/[^A-Za-z0-9]+/g,'_').replace(/^_|_$/g,'').slice(0,40)||'job';
 
 // ---------- saving files ----------
@@ -3520,6 +3581,146 @@ function jobsList(){
 }
 async function readFileInput(el,cb){const f=el.files[0];if(!f)return;try{cb(cleanJob(JSON.parse(await f.text())))}catch(e){cb(null)}el.value=''}
 
+
+// ---------- estimate (tech version only) ----------
+// Starting prices. All public web prices, one source each. Check them monthly and change `asOf` when you do.
+// Never put TDS's own rates in here: this page is public.
+const EP={asOf:'2026-12-30',list:[
+  ['26 ga galv','26 ga galvanized, 4 × 10 sheet','sheet',78.87,'Long Supply'],['24 ga galv','24 ga galvanized, 4 × 10 sheet','sheet',116.77,'Long Supply'],
+  ['22 ga galv','22 ga galvanized, 4 × 10 sheet','sheet',117.06,'Long Supply'],['20 ga galv','20 ga galvanized, 4 × 10 sheet','sheet',142.39,'Long Supply'],
+  ['18 ga galv','18 ga galvanized, 4 × 10 sheet','sheet',129.08,'Long Supply'],['16 ga galv','16 ga galvanized, 4 × 10 sheet','sheet',130.86,'Long Supply'],
+  ['Aluminum .040','Aluminum .040, 4 × 10 sheet','sheet',null,''],['Aluminum .063','Aluminum .063, 4 × 10 sheet','sheet',null,''],
+  ['Stainless 22 ga','Stainless 22 ga, 4 × 10 sheet','sheet',null,''],['Other (see notes)','Other metal, 4 × 10 sheet','sheet',null,''],
+  ['steel','Angle, tube, strut, strap, rod and plate','lb',1.02,'Wheeler Metals, 1 1/2 angle'],
+  ['wrap6','Duct wrap R-6','sq ft',0.55,'HVAC Discounters'],['wrap8','Duct wrap R-8','sq ft',0.81,'HVAC Discounters'],['wrap12','Duct wrap R-12','sq ft',null,''],
+  ['liner05','Duct liner 1/2 in','sq ft',null,''],['liner1','Duct liner 1 in','sq ft',null,''],['mastic','Duct sealant (mastic)','gallon',38,'Supply Stop']],
+  src:[['Long Supply','https://www.longsupplyinc.com/galvanized-steel-sheet-g90'],['Wheeler Metals','https://wheelermetals.com/store/products/d/17409/one-and-one-half-inch-X-one-and-one-half-inch-X-one-and-one-eighth-inch-Angle-20ft'],
+    ['HVAC Discounters R-6','https://www.hvacdiscounters.com/itemdetail/INSDW2X48X75'],['HVAC Discounters R-8','https://www.hvacdiscounters.com/itemdetail/INSDW3X48X50'],['Supply Stop','https://www.supplystop.com/products/design-polymerics-1010-premium-grade-water-based-duct-sealant']]};
+// Labor starting points, pounds an hour. Published ranges: shop 20 to 44, field 15 to 25.
+const EL={shop:30,field:20,waste:20};
+// Oregon prevailing wage, sheet metal worker: area: [base, benefits]. BOLI rate book Sept 3 2026; area 3 from the Oct 5 2026 amendment.
+const OR_WAGE={1:[59.24,35.27],3:[52.50,30.65],4:[47.69,32.58],5:[47.33,34.34]};
+const OR_AREA={1:'Benton,Clackamas,Clatsop,Columbia,Crook,Deschutes,Gilliam,Grant,Hood River,Jefferson,Lincoln,Linn,Marion,Morrow,Multnomah,Polk,Sherman,Tillamook,Umatilla,Wasco,Washington,Wheeler,Yamhill',
+  3:'Baker,Union,Wallowa',4:'Douglas,Harney,Jackson,Josephine,Klamath,Lake,Lane,Malheur',5:'Coos,Curry'};
+const OR_CO=Object.entries(OR_AREA).flatMap(([a,l])=>l.split(',').map(c=>[c,+a])).sort((a,b)=>a[0]<b[0]?-1:1);
+const BOLI='https://www.oregon.gov/boli/workers/Prevailing%20Wage%20Rate%20Books/BOLI%20September%203,%202026%20Prevailing%20Wage%20Rate%20Book.pdf';
+// Supply houses, from each company's own location page, checked 2026-12-30. No fab shops on this list.
+const SH=[['Portland area','Johnstone Supply, Clackamas','11773 SE Capps Rd','503-234-7221','j'],['Portland area','Johnstone Supply, Tigard','16650 SW 72nd Ave, Suite 100','503-597-7200','j'],
+  ['Portland area','Ferguson HVAC, Portland','211 SE Yamhill St','503-234-0251','portland/hvac-3716'],['Portland area','Ferguson HVAC, Clackamas','9025 SE Enoch Ct','503-655-1911','clackamas/hvac-3041'],
+  ['Portland area','Ferguson HVAC, Tualatin','18755 SW Teton Ave','503-692-3210','tualatin/hvac-3712'],['Salem','Johnstone Supply, Salem','3080 22nd St SE','503-779-1094','j'],
+  ['Eugene','Johnstone Supply, Eugene','4027 W 1st Ave','541-342-4861','j'],['Eugene','Ferguson HVAC, Eugene','3282 W 1st St','541-485-1535','eugene/hvac-3004'],
+  ['Bend','Johnstone Supply, Bend','1096 SE 9th St, Suite 100','541-318-6135','j'],['Bend','Ferguson HVAC, Bend','62910 Peerless Ct','541-316-5140','bend/hvac-3713'],
+  ['Klamath Falls','Ferguson HVAC, Klamath Falls','2851 Broadmore St','541-885-4920','klamath+falls/hvac-3072']];
+const SH_CO={'Portland area':'Multnomah,Washington,Clackamas,Columbia,Yamhill,Hood River',Salem:'Marion,Polk,Yamhill,Linn,Benton',Eugene:'Lane,Linn,Benton,Douglas',Bend:'Deschutes,Crook,Jefferson','Klamath Falls':'Klamath,Lake'};
+const OR_HOUSE='https://codes.iccsafe.org/content/ORRC2023P1/chapter-16-duct-systems',OR_MECH='https://codes.iccsafe.org/content/ORMSC2025P1/chapter-6-duct-systems';
+const lnk=(u,t)=>`<a href="${esc(u)}" target="_blank" rel="noopener">${esc(t)}</a>`;
+const gaugeRef=()=>isCom()?`Oregon commercial duct: check the gauge in the ${lnk(OR_MECH,'2025 mechanical code, chapter 6')}. It sends most metal duct to the SMACNA book.`
+  :`Oregon house duct: check the gauge in ${lnk(OR_HOUSE,'Table M1601.1.1, 2023 house code')} or ${lnk(OR_MECH,'Table 603.4, 2025 mechanical code')}. They don’t match, so ask which code the permit is under.`;
+// Oregon rules in our own words, with where to read each one
+const CH11='https://www.oregon.gov/bcd/codes-stand/Documents/26orsc-ch11.pdf',DUCTB='https://www.oregon.gov/bcd/codes-stand/Documents/techb-res-hvac-ducts.pdf';
+const RULES={res:[['Insulation','Duct in unconditioned space needs R-8 or better. Swapping out a furnace, AC or heat pump is an exception.',CH11,'2026 house code, N1105.2'],
+  ['Location','A new system goes inside the insulated part of the house. Up to 10 ft of heating and cooling duct can be outside it.',CH11,'2026 house code, N1105.3'],
+  ['Sealing','Seal metal joints with mastic, gaskets, welds or liquid sealant. No tape, except where duct meets equipment that gets replaced later.',DUCTB,'State duct bulletin, M1601.4.1'],
+  ['Round joints','Lap at least 1 in, with three or more screws or rivets spaced evenly.',OR_HOUSE,'2023 house code, M1601.4.1'],
+  ['Hangers','Metal duct: 1/2 in wide 18 ga strap or 12 ga galvanized wire, 10 ft apart at most.',OR_HOUSE,'2023 house code, M1601.4.4'],
+  ['Permit','Plan on one. Licensed contractors can use a state minor label for a lot of duct moves and swaps.','https://oregon.gov/bcd/minlab/Documents/mech-minlab-info.pdf','State minor label sheet'],
+  ['Which code','The 2026 house code is required from April 1, 2027. Until then the 2023 one is still accepted.','https://www.oregon.gov/bcd/laws-rules/Documents/20261001-2026orsc-adoption-pr.pdf','State notice']],
+ com:[['Sealing','Welds, gaskets, mastic, liquid sealant or tape. Tape on metal duct has to be marked 181 B-FX, and mastic 181 B-M.',OR_MECH,'2025 mechanical code, chapter 6'],
+  ['Round joints','Three or more screws or rivets spaced evenly. Lap 1 1/2 in.',OR_MECH,'2025 mechanical code, chapter 6'],
+  ['Flex connectors','14 ft at most, and never through a wall, floor or ceiling.',OR_MECH,'2025 mechanical code, chapter 6'],
+  ['Hangers and gauge','The code sends you to the SMACNA duct book for these.',OR_MECH,'2025 mechanical code, chapter 6'],
+  ['Insulation','Oregon points to ASHRAE 90.1-2022. We don’t have those numbers in here yet, so look them up.','https://www.oregon.gov/bcd/codes-stand/Documents/25oeesc.pdf','2025 energy code'],
+  ['Permit','Plan on one. Duct work isn’t on the no-permit list.','https://www.oregon.gov/bcd/codes-stand/Documents/25omsc-ch1.pdf','2025 mechanical code, chapter 1']]};
+const emoney=v=>'$'+(v||0).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2}),r2=v=>Math.round(v*100)/100;
+// money and counts: blank is null, anything that isn't a plain number of 0 or more is NaN
+const num=s=>{s=String(s).trim().replace(/^\$/,'').replace(/,(?=\d{3})/g,'').replace(/%$/,'').trim();return s===''?null:/^(\d+\.?\d*|\.\d+)$/.test(s)?+s:NaN};
+if(!store.est||typeof store.est!=='object')store.est={};if(!store.est.p||typeof store.est.p!=='object')store.est.p={};
+const ES=()=>store.est,eset=(k,d)=>{const v=ES()[k];return typeof v==='number'&&isFinite(v)?v:d};
+const JE=()=>job.est||(job.est={lines:[]});
+const priceOf=k=>{const v=ES().p[k];return typeof v==='number'?v:(EP.list.find(e=>e[0]===k)||[])[3]??null};
+const wage=()=>{const c=OR_CO.find(x=>x[0]===ES().co);return c?OR_WAGE[c[1]]:null};
+const rateOf=()=>{const r=eset('rate',null);if(r!=null)return r;const w=wage();return w?r2(w[0]+w[1]):null};
+// finished surface of one piece, sq in by gauge, plus steel stock in lb. Seams, end allowances and offcuts come under waste.
+const triA=(a,b,c)=>vlen(vcross(vsub(b,a),vsub(c,a)))/2;
+function polyA(P){let a=0;P.forEach((q,i)=>{const r=P[(i+1)%P.length];a+=q[0]*r[1]-r[0]*q[1]});return Math.abs(a)/2}
+function stripA(s){const n=s.b.length;let a=0;for(let i=0;i<(s.closed?n:n-1);i++){const j=(i+1)%n;a+=triA(s.b[i],s.t[i],s.t[j])+triA(s.b[i],s.t[j],s.b[j])}return a}
+function pieceUse(p){const o={sq:0,lb:0,bad:0};if(isUnit(p))return o;const {q,bad}=readPiece(p);if(bad.length){o.bad=1;return o}
+  if(p.type==='custom'){o.sq=q.legs.reduce((s,l)=>s+l[0],0)*q.L;return o}
+  const g=T[p.type].geom(q);g.parts.forEach(s=>{if(!s.noFlat&&!s.ghost)o.sq+=stripA(s)});
+  g.plates.forEach(x=>{const a=polyA(x.outline)*(x.qty||1);if(T[p.type].frame)o.lb+=a*0.0709;else o.sq+=a});
+  (g.flatPlates||[]).forEach(x=>{const a=polyA(x.outline)*(x.qty||1);if(x.gauge)o.lb+=a*0.0709;else o.sq+=a}); // 1/4 plate, 10.2 lb a sq ft
+  g.members.forEach(m=>{if(m.cut!=='plate')o.lb+=m.len/12*STOCK[m.s].lb});
+  braceRows(Object.assign({},p,{qty:1})).forEach(m=>{o.lb+=m.n*m.len/12*STOCK[m.s].lb});return o}
+// joint to seal, in: one end of every duct piece, all the way around
+function sealIn(p){if(isUnit(p)||!RUN_TYPES.includes(p.type))return 0;const s=outShape(p);return s?(s.d?Math.PI*s.d:2*(s.w+s.h))*p.qty:0}
+function estCalc(){const w=1+eset('waste',EL.waste)/100,by={},ins={};let steel=0,seal=0,net=0,bad=0;
+  job.pieces.forEach(p=>{const u=pieceUse(p),n=Math.max(1,p.qty);if(u.bad){bad++;return}
+    const sf=u.sq/144*n;if(sf>0){const g=pGauge(p)||'24 ga galv',e=by[g]||(by[g]={sq:0,lb:0});e.sq+=sf*w;e.lb+=sf*w*LBS[g];net+=sf*LBS[g]}
+    steel+=u.lb*n;net+=u.lb*n;seal+=sealIn(p)/12;const I=insOf(p);if(I&&sf>0)ins[I.k]=(ins[I.k]||0)+sf*w});
+  const miss=[],line=(k,q,qt,x)=>{const e=EP.list.find(e=>e[0]===k),c=priceOf(k);if(c==null)miss.push(e[1]);return Object.assign({k,n:e[1],u:e[2],q,qt,c,t:r2(q*(c||0))},x)};
+  const metal=GAUGES.filter(g=>by[g]).map(g=>line(g,by[g].sq/40,`${by[g].sq.toFixed(1)} sq ft, ${by[g].lb.toFixed(0)} lb`,{sheets:Math.ceil(by[g].sq/40-1e-9)}));
+  if(steel>0)metal.push(line('steel',steel,`${steel.toFixed(1)} lb`));
+  const mats=Object.entries(ins).map(([k,q])=>line(k,q,`${q.toFixed(0)} sq ft`));
+  if(seal>0){const gal=Math.ceil(seal/100);mats.push(line('mastic',gal,`${gal} gal for ${seal.toFixed(0)} ft of joint`))} // 3 in wide, 1/16 thick: about 100 ft a gallon
+  const J=JE(),own=(J.lines||[]).map(l=>{if(l.c==null)miss.push(l.n||'a line you added');return Object.assign({},l,{t:r2((l.q??1)*(l.c||0))})});
+  const rate=rateOf(),sh=net/eset('shop',EL.shop),fh=net/eset('field',EL.field),xh=J.hrs||0;
+  const sum=a=>r2(a.reduce((s,l)=>s+l.t,0)),fabM=sum(metal),fabL=r2(sh*(rate||0)),own$=J.fab!=null,fab=own$?J.fab:r2(fabM+fabL),mat=sum(mats),oth=sum(own),inst=r2((fh+xh)*(rate||0));
+  if(own$)metal.forEach(l=>{if(l.c==null)miss.splice(miss.indexOf(l.n),1)});
+  const cost=r2(fab+mat+oth+inst),mk=eset('markup',0)/100,cl={duct:r2(fab*(1+mk)),mat:r2(mat*(1+mk)),lab:r2(inst*(1+mk)),own:own.map(l=>({n:l.n,q:l.q??1,t:r2(l.t*(1+mk))}))};
+  const total=r2(cl.duct+cl.mat+cl.lab+cl.own.reduce((s,l)=>s+l.t,0));
+  return {metal,mats,own,miss,rate,sh,fh,xh,net,fabM,fabL,fab,own$,mat,oth,inst,cost,mk$:r2(total-cost),cl,total,bad,any:net>0}}
+const eTr=(a,b,c)=>`<tr><td>${a}</td><td>${b}</td><td>${c}</td></tr>`;
+const eRow=l=>eTr(`<b>${esc(l.n)}</b>`,esc(l.qt)+(l.sheets?`<small>buy ${l.sheets} sheet${l.sheets>1?'s':''}</small>`:''),l.c==null?'<span class="warn">No price yet</span>':emoney(l.t));
+function estOut(){const E=estCalc(),age=Math.floor((Date.now()-Date.parse(EP.asOf+'T12:00:00Z'))/864e5),used=[...E.metal,...E.mats];
+  $('eWarn').innerHTML=[!E.any?'Nothing to price yet. Build some duct first.':'',E.bad?`${E.bad} piece${E.bad>1?'s have':' has'} a missing size and ${E.bad>1?'aren’t':'isn’t'} counted. Fix ${E.bad>1?'them':'it'} under Build.`:'',
+    E.rate==null?'No labor in this yet. Pick a county or type your hourly rate.':'',E.miss.length?`No price yet for: ${E.miss.join(', ')}. The total leaves ${E.miss.length>1?'them':'it'} out.`:'',
+    age>60?`The starting prices are ${age} days old. Check them before you use this.`:''].filter(Boolean).map(x=>`<p class="warn">${esc(x)}</p>`).join('');
+  $('eMetal').innerHTML=(E.own$?'':E.metal.map(eRow).join('')+eTr('<b>Shop labor</b>',`${E.sh.toFixed(1)} hr`,E.rate==null?'<span class="warn">No rate yet</span>':emoney(E.fabL)))+`<tr class="tot"><td>Making the duct</td><td>${E.own$?'price you typed in':''}</td><td>${emoney(E.fab)}</td></tr>`;
+  $('eMats').innerHTML=E.mats.map(eRow).join('')+eTr('<b>Install labor</b>',`${(E.fh+E.xh).toFixed(1)} hr`,E.rate==null?'<span class="warn">No rate yet</span>':emoney(E.inst))+E.own.map(l=>eTr(`<b>${esc(l.n||'Your line')}</b>`,String(l.q??1),l.c==null?'<span class="warn">No price yet</span>':emoney(l.t))).join('');
+  $('eTot').innerHTML=`<div>Your cost<b>${emoney(E.cost)}</b></div><div>Markup<b>${emoney(E.mk$)}</b></div><div>Customer price<b>${emoney(E.total)}</b></div>`;
+  const w=wage();$('eRateH').innerHTML=w?`${esc(ES().co)} County public-job wage: ${emoney(w[0])} plus ${emoney(w[1])} benefits (${lnk(BOLI,'state rate book, Sept 2026')}). ${eset('rate',null)==null?'We’re using that until you type your own rate. It doesn’t cover your truck, insurance or office.':'You typed your own rate, so that’s what we use.'}`:'Pick a county and we’ll start from the state’s public-job wage. Or type what you charge.';
+  $('eHrsH').textContent=`Based on ${E.net.toFixed(0)} lb of metal: ${E.sh.toFixed(1)} hr to make it, ${E.fh.toFixed(1)} hr to hang it. Every shop is different, so change the pounds an hour to match yours.`;
+  $('eMissing').hidden=!used.length;return E}
+function supUI(){const co=ES().co,near=Object.keys(SH_CO).filter(a=>SH_CO[a].split(',').includes(co)),areas=[...new Set(SH.map(x=>x[0]))].sort((a,b)=>near.includes(b)-near.includes(a));
+  $('eSup').innerHTML=(co&&!near.length?`<p class="hint">We don’t have one close to ${esc(co)} County yet.</p>`:'')+areas.map(a=>`<h4>${esc(a)}${near.includes(a)?' <span class="badge">Closest</span>':''}</h4><ul>${SH.filter(x=>x[0]===a).map(x=>`<li><b>${lnk(x[4]==='j'?'https://www.johnstonesupply.com/store157/resources/locations':'https://www.ferguson.com/store/or/'+x[4],x[1])}</b><br>${esc(x[2])} · <a href="tel:+1${x[3].replace(/\D/g,'')}">${esc(x[3])}</a></li>`).join('')}</ul>`).join('')}
+function ownUI(){const L=JE().lines;$('eLines').innerHTML=L.map((l,i)=>`<div class="eline"><div><label for="el${i}n">Item</label><input id="el${i}n" data-el="${i}" data-ef="n" value="${esc(l.n)}"></div><div><label for="el${i}q">Qty</label><input id="el${i}q" data-el="${i}" data-ef="q" inputmode="decimal" value="${l.q??''}"></div><div><label for="el${i}c">$ each</label><input id="el${i}c" data-el="${i}" data-ef="c" inputmode="decimal" value="${l.c??''}"></div><button data-elx="${i}" aria-label="Remove ${esc(l.n||'line')}">✕</button></div>`).join('')}
+function quickAdds(){const n=t=>job.pieces.filter(p=>p.type===t).reduce((s,p)=>s+p.qty,0),o=job.pieces.filter(isUnit).map(u=>[uName(u),u.qty]);
+  if(n('boot'))o.push(['Registers',n('boot')]);if(n('rabox'))o.push(['Return grilles',n('rabox')]);if(n('frack')+n('fbase'))o.push(['Filters',n('frack')+n('fbase')]);
+  const fx=job.pieces.filter(p=>p.type==='union'&&/flex/.test(p.style)).reduce((s,p)=>s+p.qty,0);if(fx)o.push(['Flex connectors',fx]);return o.concat([['Flex duct',1],['Permit',1],['',1]])}
+function renderEst(){const v=(id,k)=>{const x=eset(k,null);$(id).value=x==null?'':x};
+  $('eCo').innerHTML=opts([['','Pick a county'],...OR_CO.map(c=>[c[0],c[0]])],ES().co||'');v('eRate','rate');v('eMark','markup');v('eShop','shop');v('eField','field');v('eWaste','waste');
+  $('eShop').placeholder=EL.shop;$('eField').placeholder=EL.field;$('eWaste').placeholder=EL.waste;$('eGauge').innerHTML=opts([['auto','Standard by size'],...GAUGES.map(g=>[g,g])],job.gauge);$('eGaugeR').innerHTML=gaugeRef();
+  $('eFab').value=JE().fab??'';$('eHrs').value=JE().hrs??'';$('eCoN').value=ES().name||'';$('eCcb').value=ES().ccb||'';$('ePh').value=ES().ph||'';
+  $('ePrices').innerHTML=EP.list.map(([k,n,u,c,s],i)=>`<div class="eprice"><label for="ep${i}">${esc(n)}<small>${c==null?'No starting price':`We start at ${emoney(c)}, ${esc(s)}`}</small></label><input id="ep${i}" data-ep="${esc(k)}" inputmode="decimal" placeholder="${c==null?'':c}" value="${ES().p[k]??''}"><span>per ${esc(u)}</span></div>`).join('');
+  $('eAsOf').innerHTML=`Checked ${new Date(EP.asOf+'T12:00:00Z').toLocaleDateString('en-US',{month:'long',day:'numeric',year:'numeric',timeZone:'UTC'})} on public websites, none of them in Oregon: ${EP.src.map(x=>lnk(x[1],x[0])).join(', ')}. Type what you really pay. We keep your number and stop using ours.`;
+  $('eQuick').innerHTML=quickAdds().map(([n,q])=>`<button data-eq="${q}" data-en="${esc(n)}">+ ${esc(n||'Something else')}${q>1?' × '+q:''}</button>`).join('');
+  $('eRulesT').textContent=isCom()?'Oregon commercial duct rules':'Oregon house duct rules';$('eRules').innerHTML=RULES[isCom()?'com':'res'].map(r=>`<li><b>${esc(r[0])}:</b> ${esc(r[1])} <small>${lnk(r[2],r[3])}</small></li>`).join('');
+  ownUI();supUI();estOut()}
+// what the customer sees: no hours, no cost, no markup
+function custRows(E){const c=E.cl;return [['Ductwork, made to fit',c.duct],[E.mats.some(m=>m.k!=='mastic')?'Duct insulation and sealant':'Duct sealant',c.mat],...c.own.map(l=>[(l.n||'Other')+(l.q!==1?` × ${l.q}`:''),l.t]),['Installation',c.lab]].filter(r=>r[1]>0)}
+const custNote='This is an estimate, not a final bid. The price can change if the job, the sizes or material prices change.';
+const estReady=E=>{if(E.any&&E.rate!=null&&!E.miss.length&&!E.bad)return true;$('eMsg').textContent='Fix the red notes at the top first, so the customer doesn’t get a price with something missing.';$('eWarn').scrollIntoView({block:'center'});return false};
+function printEst(){const E=estOut();if(!estReady(E))return;$('eMsg').textContent='';const d=new Date().toLocaleDateString();
+  $('estQ').innerHTML=`<h1>Estimate</h1><p><b>${esc(ES().name||job.tech||'')}</b>${ES().ccb?` · CCB ${esc(ES().ccb)}`:''}${ES().ph||job.phone?` · ${esc(ES().ph||job.phone)}`:''}<br>${esc(d)}</p><p>${[['Customer',job.cust],['Site',job.site],['Job',job.name]].filter(x=>x[1]).map(x=>`${x[0]}: <b>${esc(x[1])}</b>`).join('<br>')}</p>
+    <table><tbody>${custRows(E).map(r=>`<tr><td>${esc(r[0])}</td><td>${emoney(r[1])}</td></tr>`).join('')}</tbody><tfoot><tr><th>Total estimate</th><th>${emoney(E.total)}</th></tr></tfoot></table><p>${custNote}</p><p class="by">Made with TDS Field Prep</p>`;
+  document.body.classList.add('estp');const done=()=>{document.body.classList.remove('estp');removeEventListener('afterprint',done)};addEventListener('afterprint',done);print()}
+async function shareEst(){const E=estOut();if(!estReady(E))return;const t=['Estimate'+(ES().name?' from '+ES().name:'')+(ES().ccb?`, CCB ${ES().ccb}`:''),job.name,job.site,'',...custRows(E).map(r=>`${r[0]}: ${emoney(r[1])}`),`Total estimate: ${emoney(E.total)}`,'',custNote].filter((x,i)=>x||i>2).join('\n');
+  try{if(navigator.share){await navigator.share({title:'Estimate',text:t});return}}catch(e){if(e&&e.name==='AbortError')return}
+  try{await navigator.clipboard.writeText(t);$('eMsg').textContent='Copied. Paste it into a text or an email.'}catch(e){$('eMsg').textContent='Sharing isn’t available here. Use Print or save PDF.'}}
+function initEst(){const P=$('pEst'),K={eRate:'rate',eMark:'markup',eShop:'shop',eField:'field',eWaste:'waste'},S={eCoN:'name',eCcb:'ccb',ePh:'ph'};
+  const setN=(el,o,k,min=0)=>{const v=num(el.value),bad=v!=null&&!(v>=min);el.style.borderColor=bad?'var(--warn)':'';el.setAttribute('aria-invalid',bad);if(bad||v==null)delete o[k];else o[k]=v};
+  P.addEventListener('input',e=>{const t=e.target,d=t.dataset;
+    if(K[t.id])setN(t,ES(),K[t.id],/eShop|eField/.test(t.id)?1:0);else if(S[t.id])ES()[S[t.id]]=t.value.slice(0,80);else if(d.ep)setN(t,ES().p,d.ep);
+    else if(t.id==='eFab')setN(t,JE(),'fab');else if(t.id==='eHrs')setN(t,JE(),'hrs');
+    else if(d.el!=null){const l=JE().lines[+d.el];if(d.ef==='n')l.n=t.value.slice(0,120);else setN(t,l,d.ef)}
+    else if(t.id==='eCo'){ES().co=t.value;supUI()}else if(t.id==='eGauge'){job.gauge=t.value;$('jGauge').value=t.value}else return;save();estOut()});
+  P.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+    if(b.dataset.elx!=null){JE().lines.splice(+b.dataset.elx,1);ownUI()}
+    else if(b.dataset.eq!=null){const L=JE().lines;if(L.length<60){L.push({n:b.dataset.en,q:+b.dataset.eq});ownUI();$(`el${L.length-1}${b.dataset.en?'c':'n'}`).focus()}}
+    else if(b.id==='ePrint'){printEst();return}else if(b.id==='eShare'){shareEst();return}else if(b.id==='eTds'){location.hash='#print';return}else return;save();estOut()})}
+// a hoisted function, because cleanJob calls it while the page is still loading
+function cleanEst(e){const o={lines:[]};if(!e||typeof e!=='object')return o;const n=v=>typeof v==='number'&&v>=0&&isFinite(v);for(const k of ['fab','hrs'])if(n(e[k]))o[k]=e[k];
+  if(Array.isArray(e.lines))o.lines=e.lines.slice(0,60).map(l=>{const x={n:String(l&&l.n||'').slice(0,120)};for(const k of ['q','c'])if(l&&n(l[k]))x[k]=l[k];return x});return o}
 
 // ---------- wiring ----------
 function init(){
@@ -3646,16 +3847,18 @@ function init(){
   $('webMail').addEventListener('click',openMail);
   $('mailTo').addEventListener('input',()=>{$('webSend').hidden=true});
   $('dlJob').addEventListener('click',async()=>{$('mailMsg').textContent=await saveFile(fileBase()+'.json',jobFile(),'application/json')});
-  addEventListener('hashchange',route);
+  initEst();
+    addEventListener('hashchange',route);
   initThree();update();route();
   if(blankJob(job)&&(!location.hash||location.hash==='#build'))openStart();
 }
-const PAGES={build:'Build',print:'Print','how-to':'How'};
+const PAGES={build:'Build',print:'Print',estimate:'Est','how-to':'How'};
 function route(){
   const v=PAGES[location.hash.slice(1)]||'Build';
   for(const k of new Set(Object.values(PAGES))){$('p'+k).hidden=k!==v;if(k===v)$('t'+k).setAttribute('aria-current','page');else $('t'+k).removeAttribute('aria-current')}
   if(v==='Print')renderPrint();
-  if(v==='Build'&&three){forceFit=true;update()}
+  if(v==='Est')renderEst();
+    if(v==='Build'&&three){forceFit=true;update()}
   scrollTo(0,0);
 }
 init();
